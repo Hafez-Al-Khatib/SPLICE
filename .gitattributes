@@ -1,0 +1,8 @@
+# Keep LF on every checkout (also on Windows with core.autocrlf=true): results/raw/*.json
+# record sha256 hashes of the source files that produced them, so the bytes must not change.
+* text=auto eol=lf
+
+*.pdf  binary
+*.png  binary
+*.webp binary
+*.jpg  binary
