@@ -1,0 +1,294 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "phase2_level_zero_probe",
+ "created_utc": "2026-11-27T02:21:34+00:00",
+ "git": {
+  "commit": null,
+  "branch": null,
+  "dirty": true,
+  "note": "no commit yet (repository bootstrapped without an initial commit); see source_sha256",
+  "source_sha256": {
+   "benchmarks/bench_nvme_usm.cpp": "b333b1ae1c6392368d112728714482dd5a2b76096e364d7f8f553f48c46b99f6",
+   "benchmarks/bench_control_plane.cpp": "0b42b1f05eddd842fbb7c51fabc2e06a2bd2c5774882971e06dcbeb47504ea84",
+   "benchmarks/CMakeLists.txt": "179e1bbea954106024b29c37061933ce3fdbad5dae3f50da498ed3cc38640792",
+   "runtime/include/splice/platform.hpp": "1c38c8c76354521f86b966732bd19f29a86ad11a8b5f779f70b74b0e63be2172",
+   "runtime/include/splice/async_io.hpp": "0f2f26fd3aa99495a8d0ebba9db942b377eefd60250edf1c8289617590146660",
+   "runtime/include/splice/level_zero_dyn.hpp": "7148d5d1b80790fb28fd618d32a169cb7eb8de6e31a9ec17524c4ba8961affb6",
+   "benchmarks/run_benchmarks.py": "787f8a929ad4cb740d5716079e13a189f7bc4a8c492d573574436b75059569f7"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "run_benchmarks.py --l0-probes",
+ "status": "ok",
+ "devices_by_init_mode": {
+  "gpu_default_zeInit": [
+   "GPU: Intel(R) Arc(TM) 140T GPU (16GB) (L0 API 1.6, maxAlloc 4.00 GiB)"
+  ],
+  "npu_vpu_only": [
+   "NPU(VPU): Intel(R) AI Boost (L0 API 1.12, maxAlloc 16.00 GiB)"
+  ],
+  "gpu_npu_zeInitDrivers": [
+   "GPU: Intel(R) Arc(TM) 140T GPU (16GB) (L0 API 1.6, maxAlloc 4.00 GiB)",
+   "NPU(VPU): Intel(R) AI Boost (L0 API 1.12, maxAlloc 16.00 GiB)"
+  ]
+ },
+ "probes": {
+  "gpu_default_zeInit": {
+   "schema": "splice-telemetry/1",
+   "kind": "phase2_nvme_usm",
+   "created_utc": "20261127T022133Z",
+   "git": {
+    "commit": "uncommitted"
+   },
+   "hardware": {
+    "os": "Windows 10.0 build 26300",
+    "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+    "ram_bytes": 33685729280,
+    "logical_cpus": 16,
+    "storage": {
+     "vendor": "NVMe",
+     "product": "WD PC SN740 SDDPNQE-2T00-1202",
+     "firmware": "73117000",
+     "bus": "NVMe",
+     "logical_sector": 512,
+     "physical_sector": 512,
+     "max_transfer_bytes": 2097152,
+     "temperature_c_start": 40
+    }
+   },
+   "software": {
+    "compiler": "MSVC 194435217",
+    "async_backends_compiled": [
+     "ioring",
+     "iocp"
+    ]
+   },
+   "level_zero": {
+    "loader": "C:\\Windows\\SYSTEM32\\ze_loader.dll",
+    "status": "ok",
+    "error": "",
+    "devices": [
+     {
+      "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+      "type": "GPU",
+      "vendor_id": "0x00008086",
+      "device_id": "0x00007d51",
+      "driver_version": "0x0103887a",
+      "api_version": "1.6",
+      "max_mem_alloc_bytes": 4294959104,
+      "memory_total_bytes": 17576951808,
+      "copy_engine_ordinal": 2,
+      "compute_ordinal": 0
+     }
+    ],
+    "shared_alloc_probe": [
+     {
+      "gib": 0.5,
+      "ok": true,
+      "result": "0x00000000"
+     },
+     {
+      "gib": 1,
+      "ok": true,
+      "result": "0x00000000"
+     },
+     {
+      "gib": 2,
+      "ok": true,
+      "result": "0x00000000"
+     },
+     {
+      "gib": 3,
+      "ok": true,
+      "result": "0x00000000"
+     },
+     {
+      "gib": 4,
+      "ok": false,
+      "result": "0x78000009"
+     },
+     {
+      "gib": 6,
+      "ok": false,
+      "result": "0x78000009"
+     },
+     {
+      "gib": 8,
+      "ok": false,
+      "result": "0x78000009"
+     }
+    ],
+    "largest_single_shared_alloc_bytes": 3221225472
+   },
+   "status": "probe-only"
+  },
+  "npu_vpu_only": {
+   "schema": "splice-telemetry/1",
+   "kind": "phase2_nvme_usm",
+   "created_utc": "20261127T022134Z",
+   "git": {
+    "commit": "uncommitted"
+   },
+   "hardware": {
+    "os": "Windows 10.0 build 26300",
+    "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+    "ram_bytes": 33685729280,
+    "logical_cpus": 16,
+    "storage": {
+     "vendor": "NVMe",
+     "product": "WD PC SN740 SDDPNQE-2T00-1202",
+     "firmware": "73117000",
+     "bus": "NVMe",
+     "logical_sector": 512,
+     "physical_sector": 512,
+     "max_transfer_bytes": 2097152,
+     "temperature_c_start": 40
+    }
+   },
+   "software": {
+    "compiler": "MSVC 194435217",
+    "async_backends_compiled": [
+     "ioring",
+     "iocp"
+    ]
+   },
+   "level_zero": {
+    "init_api": "zeInit(VPU_ONLY)",
+    "npu_probe": {
+     "zeInit_flags": "ZE_INIT_FLAG_VPU_ONLY",
+     "init_ok": true,
+     "npu_devices": 1,
+     "error": "no Intel GPU device enumerated",
+     "devices": [
+      {
+       "name": "Intel(R) AI Boost",
+       "type": "NPU(VPU)",
+       "vendor_id": "0x00008086",
+       "device_id": "0x00007d1d",
+       "driver_version": "0x000f51f7",
+       "api_version": "1.12",
+       "max_mem_alloc_bytes": 17179869184,
+       "memory_total_bytes": 0
+      }
+     ]
+    }
+   },
+   "status": "npu-probe"
+  },
+  "gpu_npu_zeInitDrivers": {
+   "schema": "splice-telemetry/1",
+   "kind": "phase2_nvme_usm",
+   "created_utc": "20261127T022134Z",
+   "git": {
+    "commit": "uncommitted"
+   },
+   "hardware": {
+    "os": "Windows 10.0 build 26300",
+    "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+    "ram_bytes": 33685729280,
+    "logical_cpus": 16,
+    "storage": {
+     "vendor": "NVMe",
+     "product": "WD PC SN740 SDDPNQE-2T00-1202",
+     "firmware": "73117000",
+     "bus": "NVMe",
+     "logical_sector": 512,
+     "physical_sector": 512,
+     "max_transfer_bytes": 2097152,
+     "temperature_c_start": 40
+    }
+   },
+   "software": {
+    "compiler": "MSVC 194435217",
+    "async_backends_compiled": [
+     "ioring",
+     "iocp"
+    ]
+   },
+   "level_zero": {
+    "init_api": "zeInitDrivers(GPU|NPU)",
+    "npu_probe": {
+     "zeInit_flags": "ZE_INIT_FLAG_VPU_ONLY",
+     "init_ok": true,
+     "npu_devices": 1,
+     "error": "",
+     "devices": [
+      {
+       "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+       "type": "GPU",
+       "vendor_id": "0x00008086",
+       "device_id": "0x00007d51",
+       "driver_version": "0x0103887a",
+       "api_version": "1.6",
+       "max_mem_alloc_bytes": 4294959104,
+       "memory_total_bytes": 17576951808
+      },
+      {
+       "name": "Intel(R) AI Boost",
+       "type": "NPU(VPU)",
+       "vendor_id": "0x00008086",
+       "device_id": "0x00007d1d",
+       "driver_version": "0x000f51f7",
+       "api_version": "1.12",
+       "max_mem_alloc_bytes": 17179869184,
+       "memory_total_bytes": 0
+      }
+     ]
+    }
+   },
+   "status": "npu-probe"
+  }
+ }
+}

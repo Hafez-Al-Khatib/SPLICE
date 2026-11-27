@@ -1,0 +1,160 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "phase1_extra_cache",
+ "created_utc": "2026-11-27T02:21:27+00:00",
+ "git": {
+  "commit": null,
+  "branch": null,
+  "dirty": true,
+  "note": "no commit yet (repository bootstrapped without an initial commit); see source_sha256",
+  "source_sha256": {
+   "profiling/extra_cache_analysis.py": "9bbca7f38f463cd2c634210e2f8d46ca32311dbafec21c8e91de6a108a767a55",
+   "profiling/moe_analysis.py": "e3072bff26017e9431068ab2b3d9aef9dd19f99089f55e5bc59783c67008e78a"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "extra_cache_analysis.py ~\\AppData\\Local\\Temp\\splice_runs\\traces\\gemma4_26b_main.npz --tag gemma4_26b",
+ "status": "ok",
+ "model": "gemma4-26b-a4b-q4km",
+ "eval_tokens": 16384,
+ "partitioned_vs_shared": {
+  "cap10": {
+   "per_layer_lru_hit": 0.5590431213378906,
+   "global_lru_hit": 0.49673716227213544,
+   "per_layer_demand_misses_per_token": 105.82965087890625,
+   "global_demand_misses_per_token": 120.7830810546875
+  },
+  "cap20": {
+   "per_layer_lru_hit": 0.7760561625162761,
+   "global_lru_hit": 0.7697029113769531,
+   "per_layer_demand_misses_per_token": 53.74652099609375,
+   "global_demand_misses_per_token": 55.27130126953125
+  },
+  "cap30": {
+   "per_layer_lru_hit": 0.8665420532226562,
+   "global_lru_hit": 0.8683952331542969,
+   "per_layer_demand_misses_per_token": 32.0299072265625,
+   "global_demand_misses_per_token": 31.58514404296875
+  }
+ },
+ "router_prefetch_distance": {
+  "cap10": {
+   "lru": {
+    "demand_misses_per_token": 105.82965087890625,
+    "fetches_per_token": 105.82965087890625,
+    "prefetch_precision": 0.0
+   },
+   "lru+router_d1": {
+    "demand_misses_per_token": 62.22698974609375,
+    "fetches_per_token": 173.93035888671875,
+    "prefetch_precision": 0.5931853598725348
+   },
+   "lru+router_d2": {
+    "demand_misses_per_token": 80.9840087890625,
+    "fetches_per_token": 194.206298828125,
+    "prefetch_precision": 0.47401826597248353
+   },
+   "lru+router_d3": {
+    "demand_misses_per_token": 94.81072998046875,
+    "fetches_per_token": 207.46221923828125,
+    "prefetch_precision": 0.389428406410205
+   }
+  },
+  "cap20": {
+   "lru": {
+    "demand_misses_per_token": 53.74652099609375,
+    "fetches_per_token": 53.74652099609375,
+    "prefetch_precision": 0.0
+   },
+   "lru+router_d1": {
+    "demand_misses_per_token": 33.40386962890625,
+    "fetches_per_token": 91.799072265625,
+    "prefetch_precision": 0.598596076078629
+   },
+   "lru+router_d2": {
+    "demand_misses_per_token": 43.6063232421875,
+    "fetches_per_token": 104.6153564453125,
+    "prefetch_precision": 0.48082079129867583
+   },
+   "lru+router_d3": {
+    "demand_misses_per_token": 51.980224609375,
+    "fetches_per_token": 113.94708251953125,
+    "prefetch_precision": 0.40055945984545904
+   }
+  },
+  "cap30": {
+   "lru": {
+    "demand_misses_per_token": 32.0299072265625,
+    "fetches_per_token": 32.0299072265625,
+    "prefetch_precision": 0.0
+   },
+   "lru+router_d1": {
+    "demand_misses_per_token": 20.56207275390625,
+    "fetches_per_token": 55.2674560546875,
+    "prefetch_precision": 0.6191012164688461
+   },
+   "lru+router_d2": {
+    "demand_misses_per_token": 26.64007568359375,
+    "fetches_per_token": 63.349365234375,
+    "prefetch_precision": 0.5036453873587776
+   },
+   "lru+router_d3": {
+    "demand_misses_per_token": 31.45550537109375,
+    "fetches_per_token": 68.71649169921875,
+    "prefetch_precision": 0.4282978751285865
+   }
+  }
+ }
+}

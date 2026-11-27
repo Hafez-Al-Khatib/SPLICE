@@ -1,0 +1,110 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "phase1_bootstrap_ci",
+ "created_utc": "2026-11-27T01:30:21+00:00",
+ "git": {
+  "commit": null,
+  "branch": null,
+  "dirty": true,
+  "note": "no commit yet (repository bootstrapped without an initial commit); see source_sha256",
+  "source_sha256": {
+   "profiling/bootstrap_ci.py": "5b6cb0306ce25d133e3e30ceef87dc275aaad7c1d036bdda94fde3c5eb001ae5",
+   "profiling/moe_analysis.py": "e3072bff26017e9431068ab2b3d9aef9dd19f99089f55e5bc59783c67008e78a"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "bootstrap_ci.py ~\\AppData\\Local\\Temp\\splice_runs\\traces\\gemma4_26b_main.npz --tag gemma4_26b",
+ "status": "ok",
+ "model": "gemma4-26b-a4b-q4km",
+ "eval_sequences": 32,
+ "reps": 2000,
+ "metrics": {
+  "lru_hit_cap20": {
+   "point": 0.7760561625162761,
+   "ci95": [
+    0.7690643564860026,
+    0.7831330553690592
+   ]
+  },
+  "static_hit_cap20": {
+   "point": 0.3141972859700521,
+   "ci95": [
+    0.29200836181640627,
+    0.3349266688028971
+   ]
+  },
+  "R_dedup_K4": {
+   "point": 0.5966295878092448,
+   "ci95": [
+    0.5930980936686198,
+    0.6000193405151367
+   ]
+  },
+  "router_recall_d1": {
+   "point": 0.6385721667059536,
+   "ci95": [
+    0.6337146890574489,
+    0.6433973772772427
+   ]
+  },
+  "markov_recall_d1": {
+   "point": 0.2999065004546067,
+   "ci95": [
+    0.2782045890545023,
+    0.3233555168941103
+   ]
+  }
+ }
+}

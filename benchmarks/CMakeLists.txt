@@ -1,0 +1,68 @@
+cmake_minimum_required(VERSION 3.20)
+project(splice_benchmarks LANGUAGES CXX)
+
+# Phase 2 micro-benchmarks. Level Zero is resolved at run time (ze_loader), so no oneAPI SDK is
+# needed to build; on Linux, io_uring is used when liburing headers are found.
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+set(SPLICE_INCLUDE ${CMAKE_CURRENT_SOURCE_DIR}/../runtime/include)
+
+find_package(Git QUIET)
+set(SPLICE_GIT "uncommitted")
+if(GIT_FOUND)
+  execute_process(COMMAND ${GIT_EXECUTABLE} rev-parse --short=12 HEAD
+                  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/..
+                  OUTPUT_VARIABLE _git OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE _rc)
+  if(_rc EQUAL 0 AND _git)
+    set(SPLICE_GIT ${_git})
+  endif()
+endif()
+message(STATUS "SPLICE git hash: ${SPLICE_GIT}")
+
+function(splice_bench name)
+  add_executable(${name} ${name}.cpp)
+  target_include_directories(${name} PRIVATE ${SPLICE_INCLUDE})
+  target_compile_definitions(${name} PRIVATE SPLICE_GIT_HASH="${SPLICE_GIT}")
+  if(WIN32)
+    # Windows 11 22H2 SDK level: exposes the IoRing API (ioringapi.h)
+    target_compile_definitions(${name} PRIVATE _WIN32_WINNT=0x0A00 NTDDI_VERSION=0x0A00000C NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(${name} PRIVATE kernel32 psapi)
+  else()
+    find_package(Threads REQUIRED)
+    target_link_libraries(${name} PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+    find_package(PkgConfig QUIET)
+    if(PKG_CONFIG_FOUND)
+      pkg_check_modules(URING QUIET liburing)
+      if(URING_FOUND)
+        target_link_libraries(${name} PRIVATE ${URING_LIBRARIES})
+      endif()
+    endif()
+  endif()
+  if(MSVC)
+    target_compile_options(${name} PRIVATE /W4 /O2 /EHsc /permissive- /utf-8)
+  else()
+    target_compile_options(${name} PRIVATE -O2 -Wall -Wextra)
+  endif()
+endfunction()
+
+splice_bench(bench_nvme_usm)
+splice_bench(bench_control_plane)
+
+# SYCL kernel-side zero-copy probe: only with Intel oneAPI DPC++ (icpx -fsycl). Not built on the
+# 2026-11-27 testbed (no SYCL compiler installed).
+if(CMAKE_CXX_COMPILER_ID STREQUAL "IntelLLVM")
+  splice_bench(sycl_usm_probe)
+  target_compile_options(sycl_usm_probe PRIVATE -fsycl)
+  target_link_options(sycl_usm_probe PRIVATE -fsycl)
+else()
+  message(STATUS "sycl_usm_probe skipped: CMAKE_CXX_COMPILER_ID=${CMAKE_CXX_COMPILER_ID} (needs IntelLLVM/icpx)")
+endif()
+if(MSVC)
+  target_compile_options(bench_control_plane PRIVATE /arch:AVX2 /fp:fast)
+else()
+  target_compile_options(bench_control_plane PRIVATE -march=native -ffast-math)
+endif()

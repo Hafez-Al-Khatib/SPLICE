@@ -1,0 +1,960 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "phase2_control_plane_cpp",
+ "created_utc": "2026-11-27T01:27:24+00:00",
+ "git": {
+  "commit": null,
+  "branch": null,
+  "dirty": true,
+  "note": "no commit yet (repository bootstrapped without an initial commit); see source_sha256",
+  "source_sha256": {
+   "benchmarks/bench_nvme_usm.cpp": "b333b1ae1c6392368d112728714482dd5a2b76096e364d7f8f553f48c46b99f6",
+   "benchmarks/bench_control_plane.cpp": "0b42b1f05eddd842fbb7c51fabc2e06a2bd2c5774882971e06dcbeb47504ea84",
+   "benchmarks/CMakeLists.txt": "179e1bbea954106024b29c37061933ce3fdbad5dae3f50da498ed3cc38640792",
+   "runtime/include/splice/platform.hpp": "1c38c8c76354521f86b966732bd19f29a86ad11a8b5f779f70b74b0e63be2172",
+   "runtime/include/splice/async_io.hpp": "0f2f26fd3aa99495a8d0ebba9db942b377eefd60250edf1c8289617590146660",
+   "runtime/include/splice/level_zero_dyn.hpp": "7148d5d1b80790fb28fd618d32a169cb7eb8de6e31a9ec17524c4ba8961affb6",
+   "benchmarks/run_benchmarks.py": "787f8a929ad4cb740d5716079e13a189f7bc4a8c492d573574436b75059569f7"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "run_benchmarks.py --control-plane",
+ "status": "ok",
+ "bench": {
+  "schema": "splice-telemetry/1",
+  "kind": "control_plane_cpp",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "budget_us_per_layer": 200,
+  "threads": 1,
+  "thread_placement": "pinned to 6 CPU sets of efficiency class 1 (performance cores), THREAD_PRIORITY_HIGHEST",
+  "results": [
+   {
+    "model": "granite-3.1-1b-a400m",
+    "H": 1024,
+    "E": 32,
+    "k": 8,
+    "L": 24,
+    "K": 1,
+    "full_step_us_per_layer": {
+     "n": 9600,
+     "mean": 3.24199,
+     "p50": 3.2,
+     "p95": 3.8,
+     "p99": 4.7,
+     "min": 2.2,
+     "max": 90.1
+    },
+    "lookup_only_us_per_layer": {
+     "n": 9600,
+     "mean": 0.211812,
+     "p50": 0.2,
+     "p95": 0.4,
+     "p99": 0.6,
+     "min": 0.1,
+     "max": 7.1
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "granite-3.1-1b-a400m",
+    "H": 1024,
+    "E": 32,
+    "k": 8,
+    "L": 24,
+    "K": 4,
+    "full_step_us_per_layer": {
+     "n": 9600,
+     "mean": 6.74021,
+     "p50": 6.7,
+     "p95": 7.1,
+     "p99": 7.9,
+     "min": 6.1,
+     "max": 17.2
+    },
+    "lookup_only_us_per_layer": {
+     "n": 9600,
+     "mean": 0.449229,
+     "p50": 0.4,
+     "p95": 0.6,
+     "p99": 1,
+     "min": 0.3,
+     "max": 10
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "granite-3.1-1b-a400m",
+    "H": 1024,
+    "E": 32,
+    "k": 8,
+    "L": 24,
+    "K": 5,
+    "full_step_us_per_layer": {
+     "n": 9600,
+     "mean": 8.38217,
+     "p50": 7.7,
+     "p95": 13.1,
+     "p99": 21.4,
+     "min": 7.1,
+     "max": 43.5
+    },
+    "lookup_only_us_per_layer": {
+     "n": 9600,
+     "mean": 0.633156,
+     "p50": 0.5,
+     "p95": 1.3,
+     "p99": 3.8,
+     "min": 0.4,
+     "max": 23.9
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "granite-3.1-1b-a400m",
+    "H": 1024,
+    "E": 32,
+    "k": 8,
+    "L": 24,
+    "K": 8,
+    "full_step_us_per_layer": {
+     "n": 9600,
+     "mean": 15.5129,
+     "p50": 11.9,
+     "p95": 32.2,
+     "p99": 40.8,
+     "min": 11.1,
+     "max": 346
+    },
+    "lookup_only_us_per_layer": {
+     "n": 9600,
+     "mean": 1.78484,
+     "p50": 1.2,
+     "p95": 4.8,
+     "p99": 7.3,
+     "min": 0.6,
+     "max": 35.7
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "qwen1.5-moe-a2.7b",
+    "H": 2048,
+    "E": 60,
+    "k": 4,
+    "L": 24,
+    "K": 1,
+    "full_step_us_per_layer": {
+     "n": 9600,
+     "mean": 11.8266,
+     "p50": 11.5,
+     "p95": 14.6,
+     "p99": 23.1,
+     "min": 8.3,
+     "max": 149
+    },
+    "lookup_only_us_per_layer": {
+     "n": 9600,
+     "mean": 0.324781,
+     "p50": 0.3,
+     "p95": 0.6,
+     "p99": 0.8,
+     "min": 0.2,
+     "max": 12.9
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "qwen1.5-moe-a2.7b",
+    "H": 2048,
+    "E": 60,
+    "k": 4,
+    "L": 24,
+    "K": 4,
+    "full_step_us_per_layer": {
+     "n": 9600,
+     "mean": 30.5018,
+     "p50": 26.7,
+     "p95": 46.5,
+     "p99": 65.5,
+     "min": 24,
+     "max": 571.6
+    },
+    "lookup_only_us_per_layer": {
+     "n": 9600,
+     "mean": 1.02269,
+     "p50": 0.9,
+     "p95": 1.9,
+     "p99": 3,
+     "min": 0.5,
+     "max": 12.3
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "qwen1.5-moe-a2.7b",
+    "H": 2048,
+    "E": 60,
+    "k": 4,
+    "L": 24,
+    "K": 5,
+    "full_step_us_per_layer": {
+     "n": 9600,
+     "mean": 38.2163,
+     "p50": 34.6,
+     "p95": 53.5,
+     "p99": 80.2,
+     "min": 30.4,
+     "max": 588.5
+    },
+    "lookup_only_us_per_layer": {
+     "n": 9600,
+     "mean": 1.23961,
+     "p50": 1.1,
+     "p95": 2.1,
+     "p99": 3.1,
+     "min": 0.6,
+     "max": 33.2
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "qwen1.5-moe-a2.7b",
+    "H": 2048,
+    "E": 60,
+    "k": 4,
+    "L": 24,
+    "K": 8,
+    "full_step_us_per_layer": {
+     "n": 9600,
+     "mean": 64.7487,
+     "p50": 59.2,
+     "p95": 96,
+     "p99": 155.9,
+     "min": 47.9,
+     "max": 641
+    },
+    "lookup_only_us_per_layer": {
+     "n": 9600,
+     "mean": 2.44437,
+     "p50": 2.1,
+     "p95": 3.9,
+     "p99": 7.3,
+     "min": 1.1,
+     "max": 258.9
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "deepseek-v2-lite",
+    "H": 2048,
+    "E": 64,
+    "k": 6,
+    "L": 26,
+    "K": 1,
+    "full_step_us_per_layer": {
+     "n": 10400,
+     "mean": 14.7195,
+     "p50": 13.4,
+     "p95": 21.3,
+     "p99": 27.6,
+     "min": 11.5,
+     "max": 86.4
+    },
+    "lookup_only_us_per_layer": {
+     "n": 10400,
+     "mean": 0.357356,
+     "p50": 0.3,
+     "p95": 0.6,
+     "p99": 0.8,
+     "min": 0.2,
+     "max": 28.2
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "deepseek-v2-lite",
+    "H": 2048,
+    "E": 64,
+    "k": 6,
+    "L": 26,
+    "K": 4,
+    "full_step_us_per_layer": {
+     "n": 10400,
+     "mean": 41.3262,
+     "p50": 40.3,
+     "p95": 57.8,
+     "p99": 77.9,
+     "min": 26,
+     "max": 167.3
+    },
+    "lookup_only_us_per_layer": {
+     "n": 10400,
+     "mean": 1.27145,
+     "p50": 1.1,
+     "p95": 2.3,
+     "p99": 4.1,
+     "min": 0.5,
+     "max": 15.6
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "deepseek-v2-lite",
+    "H": 2048,
+    "E": 64,
+    "k": 6,
+    "L": 26,
+    "K": 5,
+    "full_step_us_per_layer": {
+     "n": 10400,
+     "mean": 51.8838,
+     "p50": 45.7,
+     "p95": 95.6,
+     "p99": 125.7,
+     "min": 32.6,
+     "max": 1022.5
+    },
+    "lookup_only_us_per_layer": {
+     "n": 10400,
+     "mean": 1.94269,
+     "p50": 1.5,
+     "p95": 4.7,
+     "p99": 6.9,
+     "min": 0.7,
+     "max": 314.5
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "deepseek-v2-lite",
+    "H": 2048,
+    "E": 64,
+    "k": 6,
+    "L": 26,
+    "K": 8,
+    "full_step_us_per_layer": {
+     "n": 10400,
+     "mean": 73.0825,
+     "p50": 70.2,
+     "p95": 91.6,
+     "p99": 148.4,
+     "min": 51.9,
+     "max": 723.1
+    },
+    "lookup_only_us_per_layer": {
+     "n": 10400,
+     "mean": 2.89286,
+     "p50": 2.7,
+     "p95": 4,
+     "p99": 6.7,
+     "min": 1.5,
+     "max": 318.9
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "qwen3-30b-a3b",
+    "H": 2048,
+    "E": 128,
+    "k": 8,
+    "L": 48,
+    "K": 1,
+    "full_step_us_per_layer": {
+     "n": 19200,
+     "mean": 51.6953,
+     "p50": 49.7,
+     "p95": 64.2,
+     "p99": 92.4,
+     "min": 36.3,
+     "max": 602.2
+    },
+    "lookup_only_us_per_layer": {
+     "n": 19200,
+     "mean": 1.3569,
+     "p50": 1.2,
+     "p95": 2.1,
+     "p99": 3.7,
+     "min": 0.7,
+     "max": 64.1
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "qwen3-30b-a3b",
+    "H": 2048,
+    "E": 128,
+    "k": 8,
+    "L": 48,
+    "K": 4,
+    "full_step_us_per_layer": {
+     "n": 19200,
+     "mean": 89.7275,
+     "p50": 84.9,
+     "p95": 111.2,
+     "p99": 170,
+     "min": 71.3,
+     "max": 999.2
+    },
+    "lookup_only_us_per_layer": {
+     "n": 19200,
+     "mean": 4.38573,
+     "p50": 4.2,
+     "p95": 5.3,
+     "p99": 9,
+     "min": 2.9,
+     "max": 163.6
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "qwen3-30b-a3b",
+    "H": 2048,
+    "E": 128,
+    "k": 8,
+    "L": 48,
+    "K": 5,
+    "full_step_us_per_layer": {
+     "n": 19200,
+     "mean": 113.405,
+     "p50": 108.4,
+     "p95": 145.4,
+     "p99": 208.9,
+     "min": 88.3,
+     "max": 797.6
+    },
+    "lookup_only_us_per_layer": {
+     "n": 19200,
+     "mean": 5.4314,
+     "p50": 5.1,
+     "p95": 6.6,
+     "p99": 11.1,
+     "min": 3.8,
+     "max": 535.1
+    },
+    "within_budget_p99": false
+   },
+   {
+    "model": "qwen3-30b-a3b",
+    "H": 2048,
+    "E": 128,
+    "k": 8,
+    "L": 48,
+    "K": 8,
+    "full_step_us_per_layer": {
+     "n": 19200,
+     "mean": 163.187,
+     "p50": 156.5,
+     "p95": 208.9,
+     "p99": 320.8,
+     "min": 127.9,
+     "max": 846.3
+    },
+    "lookup_only_us_per_layer": {
+     "n": 19200,
+     "mean": 8.04011,
+     "p50": 7.6,
+     "p95": 9.7,
+     "p99": 16.6,
+     "min": 5.9,
+     "max": 475.5
+    },
+    "within_budget_p99": false
+   },
+   {
+    "model": "gemma4-26b-a4b",
+    "H": 2816,
+    "E": 128,
+    "k": 8,
+    "L": 30,
+    "K": 1,
+    "full_step_us_per_layer": {
+     "n": 12000,
+     "mean": 69.1367,
+     "p50": 66.8,
+     "p95": 83.7,
+     "p99": 113.3,
+     "min": 49.8,
+     "max": 598.8
+    },
+    "lookup_only_us_per_layer": {
+     "n": 12000,
+     "mean": 1.13894,
+     "p50": 1,
+     "p95": 1.8,
+     "p99": 3.4,
+     "min": 0.5,
+     "max": 179.7
+    },
+    "within_budget_p99": true
+   },
+   {
+    "model": "gemma4-26b-a4b",
+    "H": 2816,
+    "E": 128,
+    "k": 8,
+    "L": 30,
+    "K": 4,
+    "full_step_us_per_layer": {
+     "n": 12000,
+     "mean": 131.831,
+     "p50": 126.7,
+     "p95": 156.7,
+     "p99": 228.9,
+     "min": 107.1,
+     "max": 676.3
+    },
+    "lookup_only_us_per_layer": {
+     "n": 12000,
+     "mean": 3.97405,
+     "p50": 3.8,
+     "p95": 5,
+     "p99": 8.8,
+     "min": 2.4,
+     "max": 63.4
+    },
+    "within_budget_p99": false
+   },
+   {
+    "model": "gemma4-26b-a4b",
+    "H": 2816,
+    "E": 128,
+    "k": 8,
+    "L": 30,
+    "K": 5,
+    "full_step_us_per_layer": {
+     "n": 12000,
+     "mean": 160.139,
+     "p50": 154.7,
+     "p95": 188.6,
+     "p99": 313.8,
+     "min": 128.4,
+     "max": 1104.1
+    },
+    "lookup_only_us_per_layer": {
+     "n": 12000,
+     "mean": 5.07949,
+     "p50": 4.8,
+     "p95": 6.3,
+     "p99": 11.9,
+     "min": 3.4,
+     "max": 740.3
+    },
+    "within_budget_p99": false
+   },
+   {
+    "model": "gemma4-26b-a4b",
+    "H": 2816,
+    "E": 128,
+    "k": 8,
+    "L": 30,
+    "K": 8,
+    "full_step_us_per_layer": {
+     "n": 12000,
+     "mean": 227.549,
+     "p50": 219.5,
+     "p95": 267,
+     "p99": 435.3,
+     "min": 185.4,
+     "max": 1026.3
+    },
+    "lookup_only_us_per_layer": {
+     "n": 12000,
+     "mean": 7.82157,
+     "p50": 7.5,
+     "p95": 9.3,
+     "p99": 16,
+     "min": 5.8,
+     "max": 86.5
+    },
+    "within_budget_p99": false
+   }
+  ],
+  "router_variants": [
+   {
+    "model": "deepseek-v2-lite",
+    "E": 64,
+    "H": 2048,
+    "L": 26,
+    "K": 1,
+    "fp32_us_per_layer": {
+     "n": 10400,
+     "mean": 19.0531,
+     "p50": 16.5,
+     "p95": 34.8,
+     "p99": 47.2,
+     "min": 10.2,
+     "max": 143
+    },
+    "bf16_us_per_layer": {
+     "n": 10400,
+     "mean": 10.419,
+     "p50": 8.9,
+     "p95": 17.3,
+     "p99": 26.8,
+     "min": 8,
+     "max": 149.7
+    },
+    "int8_us_per_layer": {
+     "n": 10400,
+     "mean": 8.9266,
+     "p50": 8.3,
+     "p95": 12,
+     "p99": 20.8,
+     "min": 7.7,
+     "max": 57.3
+    },
+    "topk_set_agreement_bf16_vs_fp32": 0.985,
+    "topk_set_agreement_int8_vs_fp32": 0.93,
+    "note": "random Gaussian router weights/activations; agreement is a pessimistic proxy"
+   },
+   {
+    "model": "deepseek-v2-lite",
+    "E": 64,
+    "H": 2048,
+    "L": 26,
+    "K": 4,
+    "fp32_us_per_layer": {
+     "n": 10400,
+     "mean": 61.3148,
+     "p50": 60.1,
+     "p95": 78,
+     "p99": 98.2,
+     "min": 29.9,
+     "max": 617.7
+    },
+    "bf16_us_per_layer": {
+     "n": 10400,
+     "mean": 31.4186,
+     "p50": 28.7,
+     "p95": 43.9,
+     "p99": 75.2,
+     "min": 24.9,
+     "max": 684.9
+    },
+    "int8_us_per_layer": {
+     "n": 10400,
+     "mean": 29.6445,
+     "p50": 28.5,
+     "p95": 32.4,
+     "p99": 63.1,
+     "min": 28,
+     "max": 522.5
+    },
+    "topk_set_agreement_bf16_vs_fp32": 0.9975,
+    "topk_set_agreement_int8_vs_fp32": 0.9575,
+    "note": "random Gaussian router weights/activations; agreement is a pessimistic proxy"
+   },
+   {
+    "model": "deepseek-v2-lite",
+    "E": 64,
+    "H": 2048,
+    "L": 26,
+    "K": 8,
+    "fp32_us_per_layer": {
+     "n": 10400,
+     "mean": 61.7425,
+     "p50": 59.8,
+     "p95": 73.9,
+     "p99": 92.4,
+     "min": 29.7,
+     "max": 612.6
+    },
+    "bf16_us_per_layer": {
+     "n": 10400,
+     "mean": 34.6923,
+     "p50": 33.1,
+     "p95": 46,
+     "p99": 67,
+     "min": 24.3,
+     "max": 553.4
+    },
+    "int8_us_per_layer": {
+     "n": 10400,
+     "mean": 25.322,
+     "p50": 23.9,
+     "p95": 29.5,
+     "p99": 48.6,
+     "min": 22.8,
+     "max": 548.4
+    },
+    "topk_set_agreement_bf16_vs_fp32": 0.995,
+    "topk_set_agreement_int8_vs_fp32": 0.96,
+    "note": "random Gaussian router weights/activations; agreement is a pessimistic proxy"
+   },
+   {
+    "model": "qwen3-30b-a3b",
+    "E": 128,
+    "H": 2048,
+    "L": 48,
+    "K": 1,
+    "fp32_us_per_layer": {
+     "n": 19200,
+     "mean": 66.1641,
+     "p50": 63.8,
+     "p95": 83.8,
+     "p99": 102.4,
+     "min": 46.3,
+     "max": 587.1
+    },
+    "bf16_us_per_layer": {
+     "n": 19200,
+     "mean": 49.0711,
+     "p50": 47.9,
+     "p95": 67.1,
+     "p99": 81.5,
+     "min": 22.2,
+     "max": 893.9
+    },
+    "int8_us_per_layer": {
+     "n": 19200,
+     "mean": 28.2839,
+     "p50": 27.2,
+     "p95": 41.3,
+     "p99": 53.2,
+     "min": 15.5,
+     "max": 596.9
+    },
+    "topk_set_agreement_bf16_vs_fp32": 0.9925,
+    "topk_set_agreement_int8_vs_fp32": 0.945,
+    "note": "random Gaussian router weights/activations; agreement is a pessimistic proxy"
+   },
+   {
+    "model": "qwen3-30b-a3b",
+    "E": 128,
+    "H": 2048,
+    "L": 48,
+    "K": 4,
+    "fp32_us_per_layer": {
+     "n": 19200,
+     "mean": 124.482,
+     "p50": 123.1,
+     "p95": 168.8,
+     "p99": 210.4,
+     "min": 65.2,
+     "max": 778.2
+    },
+    "bf16_us_per_layer": {
+     "n": 19200,
+     "mean": 94.1659,
+     "p50": 88.2,
+     "p95": 112.4,
+     "p99": 161,
+     "min": 55.1,
+     "max": 773.4
+    },
+    "int8_us_per_layer": {
+     "n": 19200,
+     "mean": 77.6312,
+     "p50": 75.3,
+     "p95": 90.5,
+     "p99": 154.2,
+     "min": 57.3,
+     "max": 731.1
+    },
+    "topk_set_agreement_bf16_vs_fp32": 0.9775,
+    "topk_set_agreement_int8_vs_fp32": 0.9125,
+    "note": "random Gaussian router weights/activations; agreement is a pessimistic proxy"
+   },
+   {
+    "model": "qwen3-30b-a3b",
+    "E": 128,
+    "H": 2048,
+    "L": 48,
+    "K": 8,
+    "fp32_us_per_layer": {
+     "n": 19200,
+     "mean": 112.225,
+     "p50": 110.3,
+     "p95": 152.1,
+     "p99": 193.4,
+     "min": 61.4,
+     "max": 878.9
+    },
+    "bf16_us_per_layer": {
+     "n": 19200,
+     "mean": 82.5601,
+     "p50": 78.1,
+     "p95": 101.1,
+     "p99": 147.1,
+     "min": 54.1,
+     "max": 671.4
+    },
+    "int8_us_per_layer": {
+     "n": 19200,
+     "mean": 60.3022,
+     "p50": 59.9,
+     "p95": 66.9,
+     "p99": 116.4,
+     "min": 48.4,
+     "max": 544.1
+    },
+    "topk_set_agreement_bf16_vs_fp32": 0.975,
+    "topk_set_agreement_int8_vs_fp32": 0.95,
+    "note": "random Gaussian router weights/activations; agreement is a pessimistic proxy"
+   },
+   {
+    "model": "gemma4-26b-a4b",
+    "E": 128,
+    "H": 2816,
+    "L": 30,
+    "K": 1,
+    "fp32_us_per_layer": {
+     "n": 12000,
+     "mean": 85.9513,
+     "p50": 84,
+     "p95": 105.5,
+     "p99": 122.3,
+     "min": 58.2,
+     "max": 643
+    },
+    "bf16_us_per_layer": {
+     "n": 12000,
+     "mean": 66.7821,
+     "p50": 64.6,
+     "p95": 86.4,
+     "p99": 103.4,
+     "min": 37.2,
+     "max": 813.7
+    },
+    "int8_us_per_layer": {
+     "n": 12000,
+     "mean": 33.7766,
+     "p50": 30.7,
+     "p95": 52.4,
+     "p99": 68.2,
+     "min": 21,
+     "max": 664.9
+    },
+    "topk_set_agreement_bf16_vs_fp32": 0.99,
+    "topk_set_agreement_int8_vs_fp32": 0.9275,
+    "note": "random Gaussian router weights/activations; agreement is a pessimistic proxy"
+   },
+   {
+    "model": "gemma4-26b-a4b",
+    "E": 128,
+    "H": 2816,
+    "L": 30,
+    "K": 4,
+    "fp32_us_per_layer": {
+     "n": 12000,
+     "mean": 181.108,
+     "p50": 180.6,
+     "p95": 234.8,
+     "p99": 288.4,
+     "min": 96.3,
+     "max": 887.4
+    },
+    "bf16_us_per_layer": {
+     "n": 12000,
+     "mean": 126.405,
+     "p50": 120.2,
+     "p95": 150.1,
+     "p99": 209,
+     "min": 77.5,
+     "max": 988.1
+    },
+    "int8_us_per_layer": {
+     "n": 12000,
+     "mean": 96.9825,
+     "p50": 93.4,
+     "p95": 109.3,
+     "p99": 193,
+     "min": 79.9,
+     "max": 736.9
+    },
+    "topk_set_agreement_bf16_vs_fp32": 0.9875,
+    "topk_set_agreement_int8_vs_fp32": 0.925,
+    "note": "random Gaussian router weights/activations; agreement is a pessimistic proxy"
+   },
+   {
+    "model": "gemma4-26b-a4b",
+    "E": 128,
+    "H": 2816,
+    "L": 30,
+    "K": 8,
+    "fp32_us_per_layer": {
+     "n": 12000,
+     "mean": 154.452,
+     "p50": 150.2,
+     "p95": 205.3,
+     "p99": 274.3,
+     "min": 90.7,
+     "max": 735.4
+    },
+    "bf16_us_per_layer": {
+     "n": 12000,
+     "mean": 127.324,
+     "p50": 127.9,
+     "p95": 148.6,
+     "p99": 210.1,
+     "min": 88.2,
+     "max": 925
+    },
+    "int8_us_per_layer": {
+     "n": 12000,
+     "mean": 91.4163,
+     "p50": 89.1,
+     "p95": 102.6,
+     "p99": 175.1,
+     "min": 71.8,
+     "max": 711.4
+    },
+    "topk_set_agreement_bf16_vs_fp32": 0.985,
+    "topk_set_agreement_int8_vs_fp32": 0.935,
+    "note": "random Gaussian router weights/activations; agreement is a pessimistic proxy"
+   }
+  ]
+ }
+}

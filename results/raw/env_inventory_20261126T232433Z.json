@@ -1,0 +1,191 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "env_inventory",
+ "created_utc": "2026-11-26T23:24:27+00:00",
+ "git": {
+  "commit": null,
+  "branch": null,
+  "dirty": true,
+  "note": "no commit yet (repository bootstrapped without an initial commit); see source_sha256",
+  "source_sha256": {
+   "profiling/env_inventory.py": "ae58640a766906b28b48fe8ecf2e6612fc06931c2a76932e758bd8a324e5ff2e"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "env_inventory.py",
+ "status": "ok",
+ "inventory": {
+  "hardware": {
+   "platform": "Windows-11-10.0.26300-SP0",
+   "machine": "AMD64",
+   "cpu_count_logical": 16,
+   "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+   "system_vendor": "ASUSTeK COMPUTER INC.",
+   "ram_bytes": 33685729280,
+   "os": "Microsoft Windows 11 Home",
+   "os_build": "26300",
+   "bios": "UX8406CA.313",
+   "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+   "cpu_cores": 16,
+   "cpu_threads": 16,
+   "ram_part": "MT62F2G32D4DS-023",
+   "ram_rated_mts": 8533,
+   "ram_configured_mts": 7467,
+   "gpus": [
+    {
+     "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+     "driver": "32.0.101.8132"
+    }
+   ],
+   "npus": [
+    {
+     "name": "Intel(R) AI Boost",
+     "driver": "32.0.100.4023",
+     "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+    }
+   ],
+   "disks": [
+    {
+     "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+     "bus": "NVMe",
+     "media": "SSD",
+     "size_bytes": 2048408248320,
+     "firmware": "73117000"
+    }
+   ],
+   "level_zero_loader": "1.24.1"
+  },
+  "drivers_and_runtimes": {
+   "ze_loader.dll": "1.24.1",
+   "OpenCL.dll": "3.0.6.0",
+   "vulkan-1.dll": "1.4.313.0",
+   "dstorage.dll": null,
+   "dstoragecore.dll": null,
+   "ze_intel_gpu64.dll": "23.20.101.8132",
+   "npu_level_zero_umd.dll": "32.0.100.4023",
+   "npu_driver_compiler.dll": "31.0.0422.152819",
+   "openvino_intel_npu_plugin.dll": "2024.4.0.16579"
+  },
+  "windows_ioring": {
+   "hr": 0,
+   "max_version": 400,
+   "max_sq": 65536,
+   "max_cq": 131072,
+   "feature_flags": 2
+  },
+  "toolchain": {
+   "msvc_toolsets": [
+    "14.44.35207"
+   ],
+   "cmake_vs_bundled": "cmake version 3.31.6-msvc6\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).",
+   "windows_sdks": [
+    "10.0.26100.0"
+   ],
+   "ioringapi_h": true,
+   "git": "git version 2.51.0.windows.2",
+   "uv": "uv 0.11.23 (3cdf50e09 2026-06-19 x86_64-pc-windows-msvc)",
+   "ollama": "ollama version is 0.40.16",
+   "on_path:cmake": false,
+   "on_path:ninja": false,
+   "on_path:cl": false,
+   "on_path:gcc": false,
+   "on_path:g++": false,
+   "on_path:clang++": false,
+   "on_path:icx": false,
+   "on_path:icpx": false,
+   "on_path:nvcc": false,
+   "oneapi_installed": false,
+   "level_zero_headers": false
+  },
+  "python_environments": {
+   "3.11": {
+    "executable_name": "python.exe",
+    "torch": "2.12.0+cpu",
+    "transformers": "5.0.0",
+    "safetensors": "0.7.0",
+    "huggingface_hub": "1.3.7",
+    "numpy": "2.3.4",
+    "openvino": null,
+    "optimum": null,
+    "accelerate": "1.12.0",
+    "datasets": "2.19.0",
+    "pyarrow": "23.0.1",
+    "threadpoolctl": "3.6.0",
+    "python": "3.11.6"
+   },
+   "3.13": {
+    "executable_name": "python.exe",
+    "torch": "2.8.0+cpu",
+    "transformers": "4.56.2",
+    "safetensors": "0.6.2",
+    "huggingface_hub": "0.35.3",
+    "numpy": "2.2.6",
+    "openvino": null,
+    "optimum": null,
+    "accelerate": null,
+    "datasets": null,
+    "pyarrow": "21.0.0",
+    "threadpoolctl": "3.6.0",
+    "python": "3.13.7"
+   }
+  },
+  "wsl": {
+   "distributions": " NAME              STATE           VERSION\n\n* archlinux         Stopped         2\n\n  Ubuntu-24.04      Stopped         2\n\n  AMRS2026          Stopped         2\n\n  docker-desktop    Stopped         2\n\n",
+   "ubuntu_kernel": "6.6.87.2-microsoft-standard-WSL2",
+   "ubuntu_has_gpp": false,
+   "ubuntu_has_liburing_headers": false
+  }
+ }
+}

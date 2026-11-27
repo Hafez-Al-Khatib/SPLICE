@@ -1,0 +1,417 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "analysis_io_budget",
+ "created_utc": "2026-11-27T02:22:49+00:00",
+ "git": {
+  "commit": null,
+  "branch": null,
+  "dirty": true,
+  "note": "no commit yet (repository bootstrapped without an initial commit); see source_sha256",
+  "source_sha256": {
+   "paper/scripts/io_budget_model.py": "9badc330a1198060da78bd4d8baf2b8916465394a3fa779b932d21dfa0698148"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "io_budget_model.py",
+ "status": "ok",
+ "fit": {
+  "intercept_s": 0.00040589632875280557,
+  "effective_GBps": 5.173876248800237,
+  "source": "phase2_nvme_usm_run2_20261127T011621Z.json",
+  "points": 24
+ },
+ "table": {
+  "Qwen1.5-MoE-A2.7B": {
+   "expert_bytes_iq2": 2232320,
+   "k": 4,
+   "moe_layers": 24,
+   "experts": 60,
+   "rows": [
+    {
+     "hit_rate": 0.0,
+     "misses_per_layer": 4.0,
+     "MB_per_token": 214.30272,
+     "serial_tok_s": 19.545886548517117,
+     "overlap_tok_s": 24.14283985196379
+    },
+    {
+     "hit_rate": 0.3,
+     "misses_per_layer": 2.8,
+     "MB_per_token": 150.01190399999996,
+     "serial_tok_s": 25.816034861074698,
+     "overlap_tok_s": 34.48977121709114
+    },
+    {
+     "hit_rate": 0.5,
+     "misses_per_layer": 2.0,
+     "MB_per_token": 107.15136,
+     "serial_tok_s": 32.839012177557365,
+     "overlap_tok_s": 48.28567970392758
+    },
+    {
+     "hit_rate": 0.7,
+     "misses_per_layer": 1.2000000000000002,
+     "MB_per_token": 64.290816,
+     "serial_tok_s": 45.110971493993866,
+     "overlap_tok_s": 80.4761328398793
+    },
+    {
+     "hit_rate": 0.9,
+     "misses_per_layer": 0.3999999999999999,
+     "MB_per_token": 21.430271999999995,
+     "serial_tok_s": 72.02780837078934,
+     "overlap_tok_s": 241.42839851963794
+    }
+   ]
+  },
+  "DeepSeek-V2-Lite": {
+   "expert_bytes_iq2": 2232320,
+   "k": 6,
+   "moe_layers": 26,
+   "experts": 64,
+   "rows": [
+    {
+     "hit_rate": 0.0,
+     "misses_per_layer": 6.0,
+     "MB_per_token": 348.24192,
+     "serial_tok_s": 12.843392985845199,
+     "overlap_tok_s": 14.857132216593103
+    },
+    {
+     "hit_rate": 0.3,
+     "misses_per_layer": 4.199999999999999,
+     "MB_per_token": 243.76934399999996,
+     "serial_tok_s": 17.34042214910474,
+     "overlap_tok_s": 21.224474595133007
+    },
+    {
+     "hit_rate": 0.5,
+     "misses_per_layer": 3.0,
+     "MB_per_token": 174.12096,
+     "serial_tok_s": 22.620762453908785,
+     "overlap_tok_s": 29.714264433186205
+    },
+    {
+     "hit_rate": 0.7,
+     "misses_per_layer": 1.8000000000000003,
+     "MB_per_token": 104.47257600000002,
+     "serial_tok_s": 32.52495093727467,
+     "overlap_tok_s": 49.523774055310334
+    },
+    {
+     "hit_rate": 0.9,
+     "misses_per_layer": 0.5999999999999999,
+     "MB_per_token": 34.82419199999999,
+     "serial_tok_s": 57.856714448515724,
+     "overlap_tok_s": 148.57132216593104
+    }
+   ]
+  },
+  "Qwen3-30B-A3B": {
+   "expert_bytes_iq2": 1216512,
+   "k": 8,
+   "moe_layers": 48,
+   "experts": 128,
+   "rows": [
+    {
+     "hit_rate": 0.0,
+     "misses_per_layer": 8.0,
+     "MB_per_token": 467.140608,
+     "serial_tok_s": 9.109845444207519,
+     "overlap_tok_s": 11.075629393367228
+    },
+    {
+     "hit_rate": 0.3,
+     "misses_per_layer": 5.6,
+     "MB_per_token": 326.99842559999996,
+     "serial_tok_s": 12.094114031542777,
+     "overlap_tok_s": 15.822327704810327
+    },
+    {
+     "hit_rate": 0.5,
+     "misses_per_layer": 4.0,
+     "MB_per_token": 233.570304,
+     "serial_tok_s": 15.473364630178532,
+     "overlap_tok_s": 22.151258786734456
+    },
+    {
+     "hit_rate": 0.7,
+     "misses_per_layer": 2.4000000000000004,
+     "MB_per_token": 140.1421824,
+     "serial_tok_s": 21.473272384556076,
+     "overlap_tok_s": 36.91876464455742
+    },
+    {
+     "hit_rate": 0.9,
+     "misses_per_layer": 0.7999999999999998,
+     "MB_per_token": 46.71406079999999,
+     "serial_tok_s": 35.07312882355696,
+     "overlap_tok_s": 110.7562939336723
+    }
+   ]
+  },
+  "Gemma-4-26B-A4B": {
+   "expert_bytes_iq2": 1536000,
+   "k": 8,
+   "moe_layers": 30,
+   "experts": 128,
+   "rows": [
+    {
+     "hit_rate": 0.0,
+     "misses_per_layer": 8.0,
+     "MB_per_token": 368.64,
+     "serial_tok_s": 11.9865063874865,
+     "overlap_tok_s": 14.03503756727495
+    },
+    {
+     "hit_rate": 0.3,
+     "misses_per_layer": 5.6,
+     "MB_per_token": 258.048,
+     "serial_tok_s": 16.11549833698044,
+     "overlap_tok_s": 20.050053667535643
+    },
+    {
+     "hit_rate": 0.5,
+     "misses_per_layer": 4.0,
+     "MB_per_token": 184.32,
+     "serial_tok_s": 20.919619282812526,
+     "overlap_tok_s": 28.0700751345499
+    },
+    {
+     "hit_rate": 0.7,
+     "misses_per_layer": 2.4000000000000004,
+     "MB_per_token": 110.59200000000001,
+     "serial_tok_s": 29.80451258095662,
+     "overlap_tok_s": 46.78345855758316
+    },
+    {
+     "hit_rate": 0.9,
+     "misses_per_layer": 0.7999999999999998,
+     "MB_per_token": 36.86399999999999,
+     "serial_tok_s": 51.80833006897799,
+     "overlap_tok_s": 140.35037567274952
+    }
+   ]
+  }
+ },
+ "traced": {
+  "gemma4-26b-a4b-q4km": {
+   "source": "phase1_moe_locality_gemma4-26b-a4b-q4km_chatcalib_20261127T021832Z.json",
+   "expert_bytes_iq2": 1536000,
+   "rows": [
+    {
+     "capacity": 0.0,
+     "K": 1,
+     "fetches_per_token": 240.0,
+     "rounds_per_token": 30.0,
+     "misses_per_round": 8.0,
+     "io_s_per_token_serial": 0.08342714446337471,
+     "serial_tok_s": 11.9865063874865,
+     "overlap_tok_s": 14.03503756727495
+    },
+    {
+     "capacity": 0.0,
+     "K": 2,
+     "fetches_per_token": 190.17279052734375,
+     "rounds_per_token": 15.0,
+     "misses_per_round": 12.67818603515625,
+     "io_s_per_token_serial": 0.06254619386135894,
+     "serial_tok_s": 15.98818310537998,
+     "overlap_tok_s": 17.712360463373784
+    },
+    {
+     "capacity": 0.0,
+     "K": 4,
+     "fetches_per_token": 143.19110107421875,
+     "rounds_per_token": 7.5,
+     "misses_per_round": 19.092146809895834,
+     "io_s_per_token_serial": 0.04555423249941944,
+     "serial_tok_s": 21.95185705329893,
+     "overlap_tok_s": 23.52387118247017
+    },
+    {
+     "capacity": 0.0,
+     "K": 8,
+     "fetches_per_token": 102.83935546875,
+     "rounds_per_token": 3.75,
+     "misses_per_round": 27.423828125,
+     "io_s_per_token_serial": 0.032052653983363176,
+     "serial_tok_s": 31.198664563597344,
+     "overlap_tok_s": 32.75408525065633
+    },
+    {
+     "capacity": 0.1,
+     "K": 1,
+     "fetches_per_token": 105.82965087890625,
+     "rounds_per_token": 28.7559814453125,
+     "misses_per_round": 3.6802656546489563,
+     "io_s_per_token_serial": 0.04309023717098133,
+     "serial_tok_s": 23.207112925185744,
+     "overlap_tok_s": 31.82859423773619
+    },
+    {
+     "capacity": 0.1,
+     "K": 2,
+     "fetches_per_token": 96.29205322265625,
+     "rounds_per_token": 14.89483642578125,
+     "misses_per_round": 6.464794272999586,
+     "io_s_per_token_serial": 0.03463256487321121,
+     "serial_tok_s": 28.874557909902727,
+     "overlap_tok_s": 34.98117345527165
+    },
+    {
+     "capacity": 0.1,
+     "K": 4,
+     "fetches_per_token": 87.52978515625,
+     "rounds_per_token": 7.49481201171875,
+     "misses_per_round": 11.678716560120526,
+     "io_s_per_token_serial": 0.029027614503312853,
+     "serial_tok_s": 34.44995453849204,
+     "overlap_tok_s": 38.483003358605515
+    },
+    {
+     "capacity": 0.1,
+     "K": 8,
+     "fetches_per_token": 72.21368408203125,
+     "rounds_per_token": 3.74993896484375,
+     "misses_per_round": 19.257295854424715,
+     "io_s_per_token_serial": 0.022960600527651264,
+     "serial_tok_s": 43.55286782659313,
+     "overlap_tok_s": 46.645023847829705
+    },
+    {
+     "capacity": 0.2,
+     "K": 1,
+     "fetches_per_token": 53.74652099609375,
+     "rounds_per_token": 22.4564208984375,
+     "misses_per_round": 2.393369862417986,
+     "io_s_per_token_serial": 0.02507103423659695,
+     "serial_tok_s": 39.88666724168362,
+     "overlap_tok_s": 62.672131213679876
+    },
+    {
+     "capacity": 0.2,
+     "K": 2,
+     "fetches_per_token": 51.61151123046875,
+     "rounds_per_token": 13.47882080078125,
+     "misses_per_round": 3.8290820831654115,
+     "io_s_per_token_serial": 0.02079322602688097,
+     "serial_tok_s": 48.09258547505926,
+     "overlap_tok_s": 65.26468487048399
+    },
+    {
+     "capacity": 0.2,
+     "K": 4,
+     "fetches_per_token": 48.07855224609375,
+     "rounds_per_token": 7.3004150390625,
+     "misses_per_round": 6.5857286180085275,
+     "io_s_per_token_serial": 0.017236582864275526,
+     "serial_tok_s": 58.016139734552375,
+     "overlap_tok_s": 70.06053341424527
+    },
+    {
+     "capacity": 0.2,
+     "K": 8,
+     "fetches_per_token": 43.66485595703125,
+     "rounds_per_token": 3.73565673828125,
+     "misses_per_round": 11.688669226370395,
+     "io_s_per_token_serial": 0.014479339789071214,
+     "serial_tok_s": 69.06392242792623,
+     "overlap_tok_s": 77.1423366072866
+    },
+    {
+     "capacity": 0.3,
+     "K": 1,
+     "fetches_per_token": 32.0299072265625,
+     "rounds_per_token": 16.461181640625,
+     "misses_per_round": 1.9457842046718576,
+     "io_s_per_token_serial": 0.016190445881247264,
+     "serial_tok_s": 61.764821508607085,
+     "overlap_tok_s": 105.16449493030552
+    },
+    {
+     "capacity": 0.3,
+     "K": 2,
+     "fetches_per_token": 31.1036376953125,
+     "rounds_per_token": 11.07958984375,
+     "misses_per_round": 2.8072914371336655,
+     "io_s_per_token_serial": 0.013731090278338999,
+     "serial_tok_s": 72.8274288297059,
+     "overlap_tok_s": 108.29630441115982
+    },
+    {
+     "capacity": 0.3,
+     "K": 4,
+     "fetches_per_token": 29.51708984375,
+     "rounds_per_token": 6.656005859375,
+     "misses_per_round": 4.434655026959615,
+     "io_s_per_token_serial": 0.011464565702650791,
+     "serial_tok_s": 87.22528405666374,
+     "overlap_tok_s": 114.11724644864408
+    },
+    {
+     "capacity": 0.3,
+     "K": 8,
+     "fetches_per_token": 27.118408203125,
+     "rounds_per_token": 3.62322998046875,
+     "misses_per_round": 7.4845947812610545,
+     "io_s_per_token_serial": 0.009521461950802793,
+     "serial_tok_s": 105.02588837375819,
+     "overlap_tok_s": 124.21116279818474
+    }
+   ]
+  }
+ }
+}

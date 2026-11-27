@@ -1,0 +1,71 @@
+# --- Model weights & packed blobs (never commit) ---
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.blob
+*.npz
+*.npy
+models/
+weights/
+packed/
+hf_cache/
+
+# --- Large raw traces & benchmark scratch (summaries in results/raw/*.json are tracked) ---
+*.trace
+*.etl
+*.perf
+*.log
+traces/
+splice_runs/
+results/raw/**/*.npz
+results/raw/**/*.csv.gz
+results/raw/large/
+
+# --- Build directories ---
+build/
+build-*/
+out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+*.obj
+*.o
+*.exe
+*.dll
+*.so
+*.dylib
+*.lib
+*.a
+*.pdb
+*.ilk
+*.exp
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# --- Local agent / editor config ---
+.claude/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Paper build products ---
+paper/**/*.aux
+paper/**/*.bbl
+paper/**/*.blg
+paper/**/*.out
+paper/**/*.synctex.gz
+paper/**/*.fdb_latexmk
+paper/**/*.fls

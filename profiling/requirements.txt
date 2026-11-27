@@ -1,0 +1,12 @@
+# SPLICE Phase 1 (tested 2026-11-27 with CPython 3.13.7 on Windows 11)
+# The layer-streaming tracer (moe_trace.py) targets the transformers 4.5x MoE module layout
+# (one nn.Module per expert). transformers 5.x fuses expert weights and is not supported yet.
+torch==2.8.0
+transformers==4.56.2
+safetensors==0.6.2
+huggingface_hub==0.35.3
+numpy==2.2.6
+pyarrow==21.0.0
+threadpoolctl==3.6.0
+requests
+psutil
