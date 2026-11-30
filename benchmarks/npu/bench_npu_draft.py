@@ -351,7 +351,7 @@ def test_multiprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_m
                 "--npu-max-prompt", str(npu_max_prompt),
                 "--npu-min-resp", str(npu_min_resp),
             ]
-            procs[dev] = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            procs[dev] = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
 
         t_wait0 = time.perf_counter()
         while not all(r.exists() for r in readies.values()):
@@ -361,7 +361,7 @@ def test_multiprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_m
                 break
             time.sleep(0.05)
 
-    if not all(r.exists() for r in readies.values()):
+        if not all(r.exists() for r in readies.values()):
             errs = {}
             for dev, p in procs.items():
                 p.kill()
@@ -369,11 +369,10 @@ def test_multiprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_m
                 errs[dev] = se[-500:]
             return {"supported": False, "error": "worker failed to become ready", "stderr": errs}
 
-        # Close subprocess stdout/stderr pipes? Keep communicate() below, or skip capture since workers write JSON.
         go_file.write_text("go\n")
         res = {}
         for dev, p in procs.items():
-            so, se = p.communicate(timeout=300)
+            _, se = p.communicate(timeout=420)
             if p.returncode != 0 or not outs[dev].exists():
                 return {"supported": False, "error": f"{dev} worker exited {p.returncode}: {se[-500:]}"}
             res[dev] = json.loads(outs[dev].read_text())
