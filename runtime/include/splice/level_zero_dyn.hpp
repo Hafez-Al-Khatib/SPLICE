@@ -48,7 +48,7 @@ enum : uint32_t { DEV_GPU = 1, DEV_CPU = 2, DEV_FPGA = 3, DEV_MCA = 4, DEV_VPU =
 enum : uint32_t { QG_COMPUTE = 1, QG_COPY = 2 };
 enum : uint32_t { QMODE_SYNCHRONOUS = 1 };
 enum : uint32_t { MEM_UNKNOWN = 0, MEM_HOST = 1, MEM_DEVICE = 2, MEM_SHARED = 3 };
-enum : uint32_t { MOD_FMT_IL_SPIRV = 0 };
+enum : uint32_t { MOD_FMT_IL_SPIRV = 0, MOD_FMT_NATIVE = 1 };
 enum : uint32_t { INDIRECT_HOST = 1u << 0, INDIRECT_DEVICE = 1u << 1, INDIRECT_SHARED = 1u << 2 };
 struct module_desc_t {
   uint32_t stype; const void* pNext; uint32_t format; size_t inputSize;
