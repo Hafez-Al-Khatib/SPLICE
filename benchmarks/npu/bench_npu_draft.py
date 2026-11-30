@@ -81,23 +81,32 @@ def summarize_ms(vals: list[float]) -> dict:
     }
 
 
-def make_pipeline(model_dir: Path, device: str, cache_dir: Path, npu_max_prompt_len: int, npu_min_resp_len: int):
+def make_pipeline(model_dir: Path, device: str, cache_dir: Path, npu_max_prompt_len: int, npu_min_resp_len: int,
+                  npu_turbo: bool = False):
     kwargs: dict = {"CACHE_DIR": str(cache_dir)}
     if device.startswith("NPU"):
         kwargs["MAX_PROMPT_LEN"] = npu_max_prompt_len
         kwargs["MIN_RESPONSE_LEN"] = npu_min_resp_len
+        if npu_turbo:
+            kwargs["NPU_TURBO"] = "YES"
+            kwargs["PERFORMANCE_HINT"] = "LATENCY"
     t0 = time.perf_counter()
     try:
         pipe = ov_genai.LLMPipeline(str(model_dir), device, **kwargs)
         used_cfg = dict(kwargs)
     except Exception as first_err:
         if device.startswith("NPU"):
-            # Fallback to default NPUW properties if driver rejects custom lengths
-            log(f"NPU custom config failed ({first_err}); retrying default properties with CACHE_DIR")
-            kwargs_fb = {"CACHE_DIR": str(cache_dir)}
+            # Fallback to default NPUW properties if driver rejects custom lengths/hints
+            log(f"NPU custom config failed ({first_err}); retrying minimal properties with CACHE_DIR")
+            kwargs_fb = {"CACHE_DIR": str(cache_dir), "MAX_PROMPT_LEN": npu_max_prompt_len, "MIN_RESPONSE_LEN": npu_min_resp_len}
             t0 = time.perf_counter()
-            pipe = ov_genai.LLMPipeline(str(model_dir), device, **kwargs_fb)
-            used_cfg = kwargs_fb
+            try:
+                pipe = ov_genai.LLMPipeline(str(model_dir), device, **kwargs_fb)
+                used_cfg = kwargs_fb
+            except Exception:
+                kwargs_fb2 = {"CACHE_DIR": str(cache_dir)}
+                pipe = ov_genai.LLMPipeline(str(model_dir), device, **kwargs_fb2)
+                used_cfg = kwargs_fb2
         else:
             raise
     load_s = time.perf_counter() - t0
@@ -162,14 +171,14 @@ def run_single_prompt(pipe: ov_genai.LLMPipeline, prompt: str, max_new_tokens: i
 
 
 def benchmark_device(model_dir: Path, device: str, tokens: int, npu_max_prompt: int, npu_min_resp: int,
-                     burst_trials: int) -> dict:
+                     burst_trials: int, npu_turbo: bool = False) -> dict:
     cache_dir = run_dir("ov_cache") / f"shared_{device.lower()}"
     if cache_dir.exists():
         shutil.rmtree(cache_dir, ignore_errors=True)
     cache_dir.mkdir(parents=True, exist_ok=True)
 
     log(f"[{device}] cold compile/load ...")
-    pipe, cold_load_s, used_cfg = make_pipeline(model_dir, device, cache_dir, npu_max_prompt, npu_min_resp)
+    pipe, cold_load_s, used_cfg = make_pipeline(model_dir, device, cache_dir, npu_max_prompt, npu_min_resp, npu_turbo)
 
     # Warmup (excluded from measured stats)
     _ = run_single_prompt(pipe, PROMPTS[0], min(32, tokens))
@@ -217,7 +226,7 @@ def benchmark_device(model_dir: Path, device: str, tokens: int, npu_max_prompt: 
 
     del pipe
     log(f"[{device}] warm cached-blob load ...")
-    pipe2, warm_load_s, _ = make_pipeline(model_dir, device, cache_dir, npu_max_prompt, npu_min_resp)
+    pipe2, warm_load_s, _ = make_pipeline(model_dir, device, cache_dir, npu_max_prompt, npu_min_resp, npu_turbo)
     _ = run_single_prompt(pipe2, PROMPTS[0], 8)
     del pipe2
 
@@ -236,9 +245,13 @@ def benchmark_device(model_dir: Path, device: str, tokens: int, npu_max_prompt: 
         "draft_bursts": bursts,
         "prompts": runs,
     }
-    log(f"[{device}] cold={cold_load_s:.2f}s warm={warm_load_s:.2f}s TTFT_p50={out['ttft_ms']['p50']:.1f}ms "
-        f"ITL_p50={out['itl_ms']['p50']:.2f}ms ITL_p99={out['itl_ms']['p99']:.2f}ms "
-        f"steady={out['steady_decode_tok_s_mean']:.1f} tok/s")
+    cold_str = f"{out['cold_load_s']:.2f}s"
+    warm_str = f"{out['warm_load_s']:.2f}s"
+    ttft_str = f"{out['ttft_ms']['p50']:.1f}ms" if out["ttft_ms"]["p50"] is not None else "n/a"
+    p50_str = f"{out['itl_ms']['p50']:.2f}ms" if out["itl_ms"]["p50"] is not None else "n/a"
+    p99_str = f"{out['itl_ms']['p99']:.2f}ms" if out["itl_ms"]["p99"] is not None else "n/a"
+    rate_str = f"{out['steady_decode_tok_s_mean']:.1f} tok/s" if out["steady_decode_tok_s_mean"] is not None else "n/a"
+    log(f"[{device}] cold={cold_str} warm={warm_str} TTFT_p50={ttft_str} ITL_p50={p50_str} ITL_p99={p99_str} steady={rate_str}")
     return out
 
 
@@ -331,13 +344,16 @@ def test_multiprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_m
         procs = {}
         outs = {}
         readies = {}
+        err_logs = {}
         for dev in ("NPU", "GPU"):
             cdir = run_dir("ov_cache") / f"shared_{dev.lower()}"
             cdir.mkdir(parents=True, exist_ok=True)
             rf = tmp / f"{dev}.ready"
             of = tmp / f"{dev}.json"
+            ef = tmp / f"{dev}.stderr.log"
             readies[dev] = rf
             outs[dev] = of
+            err_logs[dev] = ef
             cmd = [
                 sys.executable, "-I", str(Path(__file__).resolve()),
                 "--worker-device", dev,
@@ -351,7 +367,8 @@ def test_multiprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_m
                 "--npu-max-prompt", str(npu_max_prompt),
                 "--npu-min-resp", str(npu_min_resp),
             ]
-            procs[dev] = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+            with open(ef, "w") as ferr:
+                procs[dev] = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=ferr, text=True)
 
         t_wait0 = time.perf_counter()
         while not all(r.exists() for r in readies.values()):
@@ -364,17 +381,25 @@ def test_multiprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_m
         if not all(r.exists() for r in readies.values()):
             errs = {}
             for dev, p in procs.items():
-                p.kill()
-                _, se = p.communicate(timeout=10)
-                errs[dev] = se[-500:]
+                if p.poll() is None:
+                    p.kill()
+                p.wait(timeout=10)
+                errs[dev] = err_logs[dev].read_text()[-500:] if err_logs[dev].exists() else ""
             return {"supported": False, "error": "worker failed to become ready", "stderr": errs}
 
         go_file.write_text("go\n")
         res = {}
         for dev, p in procs.items():
-            _, se = p.communicate(timeout=420)
+            try:
+                p.wait(timeout=420)
+            except subprocess.TimeoutExpired:
+                for q in procs.values():
+                    if q.poll() is None:
+                        q.kill()
+                return {"supported": False, "error": f"{dev} worker timed out"}
+            se = err_logs[dev].read_text()[-500:] if err_logs[dev].exists() else ""
             if p.returncode != 0 or not outs[dev].exists():
-                return {"supported": False, "error": f"{dev} worker exited {p.returncode}: {se[-500:]}"}
+                return {"supported": False, "error": f"{dev} worker exited {p.returncode}: {se}"}
             res[dev] = json.loads(outs[dev].read_text())
         return {"supported": True, "reps": reps, "tokens": tokens, "results": res}
 
@@ -410,6 +435,7 @@ def main(argv=None) -> int:
     ap.add_argument("--concurrent-reps", type=int, default=3)
     ap.add_argument("--npu-max-prompt", type=int, default=512)
     ap.add_argument("--npu-min-resp", type=int, default=256)
+    ap.add_argument("--npu-turbo", action="store_true", help="enable NPU_TURBO=YES and PERFORMANCE_HINT=LATENCY on NPU")
     ap.add_argument("--tag", default=None)
     # Internal worker mode for synchronized multi-process NPU+iGPU concurrency test
     ap.add_argument("--worker-device", default=None)
@@ -443,16 +469,18 @@ def main(argv=None) -> int:
     if sf.exists():
         fetch_info = json.loads(sf.read_text())
 
+    req_devs = [d.strip() for d in args.devices.split(",") if d.strip()]
     solo = {}
-    for dev in [d.strip() for d in args.devices.split(",") if d.strip()]:
+    for dev in req_devs:
         if dev not in avail:
             solo[dev] = {"skipped": f"device {dev} not in available_devices {avail}"}
             continue
-        solo[dev] = benchmark_device(model_dir, dev, args.tokens, args.npu_max_prompt, args.npu_min_resp, args.burst_trials)
+        solo[dev] = benchmark_device(model_dir, dev, args.tokens, args.npu_max_prompt, args.npu_min_resp,
+                                     args.burst_trials, args.npu_turbo)
 
     inproc = {}
     multiproc = {}
-    if "NPU" in avail and "GPU" in avail:
+    if args.concurrent_reps > 0 and "NPU" in req_devs and "GPU" in req_devs and "NPU" in avail and "GPU" in avail:
         inproc = test_inprocess_concurrency(model_dir, args.tokens, args.concurrent_reps, args.npu_max_prompt, args.npu_min_resp)
         inproc["retention"] = retention_ratios(solo, inproc)
         multiproc = test_multiprocess_concurrency(model_dir, args.tokens, args.concurrent_reps, args.npu_max_prompt, args.npu_min_resp)
@@ -479,7 +507,8 @@ def main(argv=None) -> int:
         },
         "run": {"peak_rss_bytes": peak_rss_bytes()},
     }
-    out = write_summary("phase0_npu_draft", payload, sources=[Path(__file__)], tag=args.tag)
+    out = write_summary("phase0_npu_draft", payload, sources=[Path(__file__), ROOT / "profiling" / "splice_common.py"],
+                        tag=args.tag)
     log(f"NPU draft summary -> {out}")
     return 0
 

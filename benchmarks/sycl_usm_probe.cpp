@@ -138,6 +138,12 @@ int main(int argc, char** argv) {
     return 1;
   }
   const std::string ptr_type = usm_type_str(sycl::get_pointer_type(buf, q.get_context()));
+  if (rd->size() <= kBlk) {
+    std::printf("pattern file too small (%llu bytes)\n", (unsigned long long)rd->size());
+    rd->close();
+    sycl::free(buf, q); sycl::free(offs, q); sycl::free(bad, q);
+    return 1;
+  }
 
   // 2) Storage DMA straight into USM shared pages (unbuffered async reads, no host staging buffer)
   std::mt19937_64 rng(7);
@@ -146,12 +152,16 @@ int main(int argc, char** argv) {
     bad[i] = 0;
     if (!rd->enqueue({offs[i], (uint32_t)kBlk, buf + (size_t)i * kBlk, (uint64_t)i}, err)) {
       std::printf("enqueue error: %s\n", err.c_str());
+      rd->close();
+      sycl::free(buf, q); sycl::free(offs, q); sycl::free(bad, q);
       return 1;
     }
   }
   const uint64_t t_io0 = now_ns();
   if (!rd->submit(err)) {
     std::printf("submit error: %s\n", err.c_str());
+    rd->close();
+    sycl::free(buf, q); sycl::free(offs, q); sycl::free(bad, q);
     return 1;
   }
   ReadDone done[64];
@@ -160,6 +170,8 @@ int main(int argc, char** argv) {
     int n = rd->reap(done, 64, 1, err);
     if (n < 0) {
       std::printf("I/O error: %s\n", err.c_str());
+      rd->close();
+      sycl::free(buf, q); sycl::free(offs, q); sycl::free(bad, q);
       return 1;
     }
     for (int j = 0; j < n; ++j) {
@@ -224,7 +236,14 @@ int main(int argc, char** argv) {
         .stats("warm_kernel_read_GBps", warm_gbps_stats)
         .kv("peak_rss_bytes", peak_rss_bytes())
         .end();
-    std::ofstream(json_out) << J.str() << '\n';
+    std::ofstream jf(json_out);
+    if (!jf) {
+      std::printf("failed to open JSON output: %s\n", json_out.c_str());
+      rd->close();
+      sycl::free(buf, q); sycl::free(offs, q); sycl::free(bad, q);
+      return 1;
+    }
+    jf << J.str() << '\n';
     std::printf("JSON -> %s\n", json_out.c_str());
   }
 

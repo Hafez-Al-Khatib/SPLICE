@@ -23,7 +23,8 @@ sys.path.insert(0, str(ROOT / "profiling"))
 from splice_common import log, run_dir, utc_stamp, write_summary  # noqa: E402
 
 SOURCES = [HERE / "bench_nvme_usm.cpp", HERE / "bench_control_plane.cpp", HERE / "sycl_usm_probe.cpp",
-           HERE / "l0_usm_kernel_probe.cpp", HERE / "CMakeLists.txt",
+           HERE / "l0_usm_kernel_probe.cpp", HERE / "l0_verify_spirv.hpp", HERE / "l0_verify_kernel.cl",
+           HERE / "gen_l0_verify_spirv.py", HERE / "CMakeLists.txt",
            ROOT / "runtime/include/splice/platform.hpp", ROOT / "runtime/include/splice/async_io.hpp",
            ROOT / "runtime/include/splice/level_zero_dyn.hpp", Path(__file__)]
 

@@ -61,11 +61,14 @@ if [ "${IS_WSL}" -eq 1 ]; then
   # WSL2 I/O is virtualised: emit phase2_linux_iouring_functional_wsl2_* so paper scripts'
   # phase2_nvme_usm_* globs never mistake virtualised numbers for native hardware sweeps.
   python3 -I "${WORK_REPO}/benchmarks/run_benchmarks.py" --linux-functional-json "${RAW_NVME}" --tag wsl2
-  if [ "${WORK_REPO}" != "${REPO_ROOT}" ]; then
-    cp -f "${WORK_REPO}"/results/raw/phase2_linux_iouring_functional_wsl2_*.json "${REPO_ROOT}/results/raw/"
-  fi
 else
-  python3 -I "${WORK_REPO}/benchmarks/run_benchmarks.py" --nvme-json "${RAW_NVME}" --tag linux_native
+  # Emit under phase2_linux_iouring_functional_linux_native_* to avoid colliding with Windows
+  # phase2_nvme_usm_* globs in plot_phase2.py (which filters backend == "ioring").
+  python3 -I "${WORK_REPO}/benchmarks/run_benchmarks.py" --linux-functional-json "${RAW_NVME}" --tag linux_native
+fi
+if [ "${WORK_REPO}" != "${REPO_ROOT}" ]; then
+  mkdir -p "${REPO_ROOT}/results/raw"
+  cp -f "${WORK_REPO}"/results/raw/phase2_linux_iouring_functional_*.json "${REPO_ROOT}/results/raw/"
 fi
 
 echo "[SPLICE H3] complete."

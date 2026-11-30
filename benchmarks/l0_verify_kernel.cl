@@ -1,6 +1,7 @@
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
 // OpenCL C source for the SPLICE Gate-2 Level Zero SPIR-V zero-copy verification kernel.
-// Compiled offline with Intel DPC++/clang (`-cl-std=CL2.0`) to SPIR-V (`verify_kernel.spv`)
-// and launched directly by `l0_usm_kernel_probe` via `zeModuleCreate` + `zeCommandListAppendLaunchKernel`.
+// Compiled offline to SPIR-V (`verify_kernel.spv`) and launched directly by
+// `l0_usm_kernel_probe` via `zeModuleCreate` + `zeCommandListAppendLaunchKernel`.
 __kernel void verify_pattern_l0(__global const ulong* buf,
                                 __global const ulong* offs,
                                 __global ulong* bad,

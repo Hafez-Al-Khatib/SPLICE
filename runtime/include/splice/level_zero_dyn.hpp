@@ -279,6 +279,7 @@ class LevelZero {
   }
 
   void* alloc_shared(size_t bytes, size_t align, ze_result_t* rc = nullptr) {
+    if (gpu < 0 || !ctx) { if (rc) *rc = 0x78000001u; return nullptr; }
     device_mem_alloc_desc_t dd{ST_DEVICE_MEM_ALLOC_DESC, nullptr, 0, 0};
     host_mem_alloc_desc_t hd{ST_HOST_MEM_ALLOC_DESC, nullptr, 0};
     void* p = nullptr;
@@ -287,6 +288,7 @@ class LevelZero {
     return r == 0 ? p : nullptr;
   }
   void* alloc_host(size_t bytes, size_t align, ze_result_t* rc = nullptr) {
+    if (!ctx) { if (rc) *rc = 0x78000001u; return nullptr; }
     host_mem_alloc_desc_t hd{ST_HOST_MEM_ALLOC_DESC, nullptr, 0};
     void* p = nullptr;
     ze_result_t r = api.zeMemAllocHost(ctx, &hd, bytes, align, &p);
@@ -294,6 +296,7 @@ class LevelZero {
     return r == 0 ? p : nullptr;
   }
   void* alloc_device(size_t bytes, size_t align, ze_result_t* rc = nullptr) {
+    if (gpu < 0 || !ctx) { if (rc) *rc = 0x78000001u; return nullptr; }
     device_mem_alloc_desc_t dd{ST_DEVICE_MEM_ALLOC_DESC, nullptr, 0, 0};
     void* p = nullptr;
     ze_result_t r = api.zeMemAllocDevice(ctx, &dd, bytes, align, devices[gpu].device, &p);
@@ -315,6 +318,7 @@ class LevelZero {
   }
   // Synchronous immediate command list on the copy engine (falls back to the compute queue).
   ze_command_list_handle_t make_copy_list(std::string& err) {
+    if (gpu < 0 || !ctx) { err = "no GPU context"; return nullptr; }
     const DeviceInfo& d = devices[gpu];
     int ord = d.copy_ordinal >= 0 ? d.copy_ordinal : d.compute_ordinal;
     if (ord < 0) ord = 0;
@@ -325,6 +329,7 @@ class LevelZero {
     return cl;
   }
   ze_command_list_handle_t make_compute_list(std::string& err) {
+    if (gpu < 0 || !ctx) { err = "no GPU context"; return nullptr; }
     const DeviceInfo& d = devices[gpu];
     int ord = d.compute_ordinal >= 0 ? d.compute_ordinal : 0;
     command_queue_desc_t qd{ST_COMMAND_QUEUE_DESC, nullptr, (uint32_t)ord, 0, 0, QMODE_SYNCHRONOUS, 0};
