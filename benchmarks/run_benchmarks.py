@@ -96,6 +96,28 @@ def summarize_nvme(raw: Path, layout_json: Path | None, tag: str | None) -> Path
     return out
 
 
+def summarize_linux_functional(raw: Path, tag: str | None) -> Path:
+    d = json.loads(raw.read_text())
+    derived = derive_nvme(d)
+    os_str = str(d.get("hardware", {}).get("os", ""))
+    is_wsl = ("WSL" in os_str) or ("microsoft" in os_str.lower())
+    backends = sorted({r.get("backend") for r in d.get("bench", d).get("stream", []) if "backend" in r})
+    if not backends:
+        backends = sorted({r.get("backend") for r in d.get("stream", []) if "backend" in r})
+    payload = {
+        "status": d.get("status"),
+        "bench_raw_file": raw.name,
+        "virtualized_io": is_wsl,
+        "paper_timing_eligible": not is_wsl,
+        "backends_tested": backends,
+        "derived": derived,
+        "bench": d,
+    }
+    out = write_summary("phase2_linux_iouring_functional", payload, sources=SOURCES, tag=tag or ("wsl2" if is_wsl else "linux"))
+    log(f"linux functional summary -> {out}")
+    return out
+
+
 def run_json_stdout(cmd: list[str]) -> dict:
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
     line = [ln for ln in p.stdout.splitlines() if ln.startswith("{")]
@@ -113,6 +135,8 @@ def main(argv=None) -> int:
     ap.add_argument("--nvme", action="store_true", help="run the NVMe/USM sweep (bounded)")
     ap.add_argument("--nvme-args", default="--file-gib 4 --bytes-per-cfg-gib 0.5 --max-secs 2")
     ap.add_argument("--nvme-json", default=None, help="summarise an existing raw sweep JSON")
+    ap.add_argument("--linux-functional-json", default=None,
+                    help="summarise a Linux/WSL2 io_uring functional JSON without colliding with phase2_nvme_usm_*")
     ap.add_argument("--layout-json", default=None, help="gguf_expert_extents.py --summary-json output")
     ap.add_argument("--tag", default=None)
     args = ap.parse_args(argv)
@@ -148,6 +172,8 @@ def main(argv=None) -> int:
         summarize_nvme(jp, Path(args.layout_json) if args.layout_json else None, args.tag)
     if args.nvme_json:
         summarize_nvme(Path(args.nvme_json), Path(args.layout_json) if args.layout_json else None, args.tag)
+    if args.linux_functional_json:
+        summarize_linux_functional(Path(args.linux_functional_json), args.tag)
     return 0
 
 

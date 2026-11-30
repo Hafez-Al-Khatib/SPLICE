@@ -241,6 +241,11 @@ static FileSetup ensure_test_file(const std::string& path, uint64_t size) {
 #else
   struct stat st{};
   if (stat(path.c_str(), &st) == 0 && (uint64_t)st.st_size == size && sample_verify_file(path, size)) { fs.reused = true; return fs; }
+  std::string parent = path.find_last_of('/') != std::string::npos ? path.substr(0, path.find_last_of('/')) : ".";
+  if (free_disk_bytes(parent) < size + (10ull << 30)) {
+    fs.error = "not enough free disk space (need test file + 10 GiB margin)";
+    return fs;
+  }
   int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC
 #ifdef O_DIRECT
                                     | O_DIRECT

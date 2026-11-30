@@ -256,7 +256,11 @@ class IoUringReader final : public AsyncReader {
   }
   bool enqueue(const ReadReq& r, std::string& err) override {
     io_uring_sqe* sqe = io_uring_get_sqe(&ring_);
-    if (!sqe) { io_uring_submit(&ring_); sqe = io_uring_get_sqe(&ring_); }
+    if (!sqe) {
+      int sr = io_uring_submit(&ring_);
+      if (sr < 0) { err = "io_uring_submit(flush): " + std::to_string(sr); return false; }
+      sqe = io_uring_get_sqe(&ring_);
+    }
     if (!sqe) { err = "io_uring: SQ full"; return false; }
     io_uring_prep_read(sqe, fd_, r.buf, r.length, r.offset);
     io_uring_sqe_set_data64(sqe, r.tag);
@@ -270,8 +274,12 @@ class IoUringReader final : public AsyncReader {
   int reap(ReadDone* out, int max_out, int min_wait, std::string& err) override {
     int n = 0;
     io_uring_cqe* cqe = nullptr;
-    if (min_wait > 0) {
-      int r = io_uring_wait_cqe_nr(&ring_, &cqe, (unsigned)min_wait);
+    if (min_wait > 0 && max_out > 0) {
+      unsigned wait_nr = (unsigned)std::min(min_wait, max_out);
+      int r;
+      do {
+        r = io_uring_wait_cqe_nr(&ring_, &cqe, wait_nr);
+      } while (r == -EINTR);
       if (r < 0) { err = "io_uring_wait_cqe_nr: " + std::to_string(r); return -1; }
     }
     while (n < max_out && io_uring_peek_cqe(&ring_, &cqe) == 0 && cqe) {

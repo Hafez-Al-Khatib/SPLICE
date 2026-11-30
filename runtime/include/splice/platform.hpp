@@ -28,8 +28,10 @@
 #include <intrin.h>
 #else
 #include <fcntl.h>
+#include <fstream>
 #include <sys/resource.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/utsname.h>
 #include <unistd.h>
 #if defined(__x86_64__) || defined(__i386__)
@@ -320,7 +322,26 @@ inline StorageInfo storage_info_for(const std::string& path) {
   si.temperature_c = query_disk_temperature(si.disk_number);
 #else
   (void)path;
-  si.bus = "unknown(linux: see /sys/block)";
+  auto read_line = [](const char* p) -> std::string {
+    std::ifstream f(p);
+    std::string s;
+    if (std::getline(f, s)) {
+      while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
+    }
+    return s;
+  };
+  std::string rel = read_line("/proc/sys/kernel/osrelease");
+  const bool is_wsl = (rel.find("microsoft") != std::string::npos || rel.find("WSL") != std::string::npos);
+  std::string nvme_model = read_line("/sys/class/nvme/nvme0/model");
+  if (!nvme_model.empty()) {
+    si.bus = "NVMe";
+    si.product = nvme_model;
+    si.revision = read_line("/sys/class/nvme/nvme0/firmware_rev");
+    si.logical_sector = 512;
+    si.physical_sector = 512;
+  } else {
+    si.bus = is_wsl ? "virtualized(WSL2)" : "unknown(linux: see /sys/block)";
+  }
 #endif
   return si;
 }
@@ -344,6 +365,9 @@ inline SystemInfo system_info(const std::string& probe_path) {
   utsname u{};
   uname(&u);
   s.os = std::string(u.sysname) + " " + u.release;
+  if (s.os.find("microsoft") != std::string::npos || s.os.find("WSL") != std::string::npos) {
+    s.os += " (WSL2)";
+  }
   s.ram_bytes = (uint64_t)sysconf(_SC_PHYS_PAGES) * (uint64_t)sysconf(_SC_PAGE_SIZE);
   s.logical_cpus = (unsigned)sysconf(_SC_NPROCESSORS_ONLN);
 #endif
@@ -357,7 +381,9 @@ inline uint64_t free_disk_bytes(const std::string& dir) {
   if (GetDiskFreeSpaceExW(widen(dir).c_str(), &avail, nullptr, nullptr)) return avail.QuadPart;
   return 0;
 #else
-  (void)dir;
+  struct statvfs sv{};
+  const std::string target = dir.empty() ? "." : dir;
+  if (statvfs(target.c_str(), &sv) == 0) return (uint64_t)sv.f_bavail * (uint64_t)sv.f_frsize;
   return UINT64_MAX;
 #endif
 }
