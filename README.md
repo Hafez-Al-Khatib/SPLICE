@@ -17,12 +17,13 @@ Read [`START_HERE.md`](START_HERE.md) first (charter + invariants), then
 [`docs/EXPERIMENTS_LOG.md`](docs/EXPERIMENTS_LOG.md) (measured results) and
 [`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md) (claims ↔ metrics). Open tasks that need system
 installs or another OS are in [`docs/HANDOFF_ANTIGRAVITY.md`](docs/HANDOFF_ANTIGRAVITY.md).
+The design revised after Gate 1 and the Antigravity review is [`docs/DESIGN_V2.md`](docs/DESIGN_V2.md).
 
 ## Status
 
 | Phase | Gate | State |
 |---|---|---|
-| 1. MoE locality profiling | power-law skew + measurable K-token dedup on Qwen1.5-MoE / DeepSeek-V2-Lite | **run on Gemma-4-26B-A4B** (local GGUF; validated vs. Ollama to 0.011 nats). Gate-1 criteria pass on this substitute. **Granite-3.1-1B-A400M** (HF safetensors): coalescing passes, caching fails (near-uniform routing). Qwen1.5-MoE is downloading. 26 tests |
+| 1. MoE locality profiling | power-law skew + measurable K-token dedup on Qwen1.5-MoE / DeepSeek-V2-Lite | **run on Gemma-4-26B-A4B** (local GGUF; validated vs. Ollama to 0.011 nats). Gate-1 criteria pass on this substitute. **Granite-3.1-1B-A400M** and **Qwen1.5-MoE-A2.7B** (HF safetensors): coalescing passes, caching fails (near-uniform routing), so **Gate 1 fails on the named model**. Draft acceptance α = 0.754 (Qwen2.5-0.5B). Revised plan: [`docs/DESIGN_V2.md`](docs/DESIGN_V2.md). 26 tests |
 | 2. NVMe + USM micro-benchmarks | zero-copy DMA→USM visibility + GB/s at 2–8 MB reads | **measured on the testbed (Windows)**: ~5.2 GB/s, zero-copy PASS |
 | 3. Runtime prototype | ablations vs. baselines | not started (gated on 1 + 2) |
 

@@ -5,6 +5,50 @@ comes from a JSON file in `results/raw/` unless it is explicitly marked *model* 
 
 ---
 
+## 2026-11-30 (evening) — Qwen1.5-MoE Gate 1 and review of the Antigravity work (Claude Code)
+
+### TL;DR
+1. **Gate 1 fails on the spec's own model, Qwen1.5-MoE-A2.7B** (commit `8e07a33`, clean tree, 40,960 traced
+   tokens, 1,053 s, peak RSS 21.3 GB including memory-mapped shards; router reconstruction agreement 1.0000).
+   - **Routing is the flattest of the three models:** Zipf s 0.22, normalized entropy 0.994. Static held-out
+     @20% is 0.221 and LRU@20% is 0.349 (threshold 0.40). C = 12 experts = 3k at 20%, so this is genuinely flat
+     routing, not the C < k artifact seen on Granite.
+   - **Coalescing passes:** K=4 saves 18.4% of reads, 9.3 points beyond chance; rounds/token 23.0 → 6.0 @20%.
+   - **Router lookahead stays strong:** next-layer recall 0.763 at m = k = 4 and 0.906 at m = 2k (Markov 0.400 / 0.570).
+   - **Router prefetch into LRU** @20%: demand misses 62.5 → 19.7 per token (−68%), total fetches 62.5 → 78.1 (+25%).
+2. **First measured draft acceptance:** Qwen2.5-0.5B vs Qwen1.5-MoE, teacher-forced top-1 agreement
+   **α = 0.754** (no vocabulary mismatch). Tokens per step: 2.35 at K=2 and 3.24 at K=4 (iid model 2.32 / 3.07),
+   so acceptances cluster slightly.
+3. **Coalescing at the measured α** (K=4 window = 3 drafts, 2.75–2.85 tokens per window): SSD bytes per
+   accepted token **+26 to +31%** vs K=1 (224.8 fetches per window vs 62.5 per token), synchronous rounds
+   **−62%**. Byte break-even needs α ≈ 0.93. `spec_batch_cache_sim` assumes α = 1 (found by Antigravity), so the
+   `spec_batch` rows in every phase-1 summary are upper bounds.
+4. **Antigravity's H1–H3 work reviewed** (branch `antigravity/handoff-h1-h3`, not merged). Confirmed: Level Zero
+   compute-kernel zero-copy (Gate-2 PASS), NPU/iGPU concurrency without interference, io_uring functional on
+   WSL2, the α = 1 simulator assumption, prefetch pollution, Granite's C < k degeneracy, two latent
+   `bench_control_plane` limits (E ≤ 128, k ≤ 32). **Not supported:** "NPU drafting is falsified". The draft model
+   was an `int4_asym` group-128 export, while OpenVINO's NPU path requires symmetric INT4. 349 MB at 397 ms/token
+   is 0.88 GB/s, about 100× below DRAM. Re-run with a symmetric export before deciding.
+   Also unsourced: the "K=1 baseline 30.3 tok/s" and the 13–31 tok/s envelopes (projections).
+5. **Design v2** (`docs/DESIGN_V2.md`): dynamic cache budgeted in units of k, separate prefetch staging ring,
+   router lookahead on the iGPU, adaptive K with causal window truncation, drafter placement by measurement,
+   INT3 instead of INT2 for cold experts. It proposes changing invariant 3; that is the owner's decision.
+
+| Qwen1.5-MoE-A2.7B (all_eval; 24 layers × 60 experts, top-4 + shared expert) | Value |
+|---|---|
+| Perplexity GSM8K / HumanEval / WikiText-2 | 3.50 / 2.13 / 10.75 |
+| Hit rate @10 / 20 / 30%, static held-out | 0.117 / 0.221 / 0.328 |
+| … LRU / LFU / Belady OPT @20% | 0.349 / 0.265 / 0.602 |
+| Unique/requested, K = 2 / 4 / 8 (uniform baseline) | 0.911 (0.967) / 0.816 (0.904) / 0.691 (0.795) |
+| Next-layer recall d=1, m=4: router / Markov / popularity / random | 0.763 / 0.400 / 0.080 / 0.067 |
+| Same at d=3 | 0.647 / 0.380 / 0.080 / 0.067 |
+| Fetches/token @20%, K=1 → K=4 (α = 1) | 62.5 → 56.2; rounds 23.0 → 6.0 |
+| Python control plane p99 per layer, K = 1 / 4 / 8 | 37 / 165 / 247 µs |
+
+A smoke run (1 batch) was set aside in `superseded_results\`; its numbers agree within 0.01–0.04.
+
+---
+
 ## 2026-11-30 — follow-up session (Claude Code)
 
 ### TL;DR
@@ -106,8 +150,8 @@ the 0.2 ms budget; the C++ path measures ≤ 21 µs for lookups.
 
 | Gate | Criterion (START_HERE.md §5) | Status |
 |---|---|---|
-| **Gate 1** | power-law skew + measurable multi-token dedup on Qwen1.5-MoE-A2.7B / DeepSeek-V2-Lite | ⛔ **not evaluated on the named models** (download-blocked). ✅ **PASS on substitute Gemma-4-26B-A4B** under the explicit criteria in `profile_moe_locality.py` (dynamic locality LRU@20% = 0.78 ≥ 0.40; K=4 savings 0.40 ≥ 0.10 with beyond-chance gain 0.22 > 0.05). ⚠️ The *static* hot-set criterion **fails** (0.31 < 0.40). **30 Nov:** ❌ fails on Granite-3.1-1B-A400M (dedup passes; static 0.33 and LRU 0.36 < 0.40, near-uniform routing, k/E = 25%). Qwen1.5-MoE downloading. |
-| **Gate 2** | zero-copy async NVMe DMA ↔ L0 USM visibility + acceptable GB/s at 2–8 MB | 🟡 **PASS on Windows** (IoRing/IOCP → `zeMemAllocShared`, verified by CPU and GPU copy engine, ~5.2 GB/s). Open: Linux io_uring + dma-buf, a SYCL *compute-kernel* read (`benchmarks/sycl_usm_probe.cpp` ready; needs icpx), NPU-side access |
+| **Gate 1** | power-law skew + measurable multi-token dedup on Qwen1.5-MoE-A2.7B / DeepSeek-V2-Lite | ⛔ **not evaluated on the named models** (download-blocked). ✅ **PASS on substitute Gemma-4-26B-A4B** under the explicit criteria in `profile_moe_locality.py` (dynamic locality LRU@20% = 0.78 ≥ 0.40; K=4 savings 0.40 ≥ 0.10 with beyond-chance gain 0.22 > 0.05). ⚠️ The *static* hot-set criterion **fails** (0.31 < 0.40). **30 Nov:** ❌ fails on Granite-3.1-1B-A400M (dedup passes; static 0.33 and LRU 0.36 < 0.40, near-uniform routing, k/E = 25%). **30 Nov evening:** ❌ **fails on Qwen1.5-MoE-A2.7B**, the named model (dedup passes 0.18/0.09; static 0.22 and LRU 0.35 < 0.40; Zipf 0.22). DeepSeek-V2-Lite not yet run. |
+| **Gate 2** | zero-copy async NVMe DMA ↔ L0 USM visibility + acceptable GB/s at 2–8 MB | 🟡 **PASS on Windows** (IoRing/IOCP → `zeMemAllocShared`, verified by CPU and GPU copy engine, ~5.2 GB/s). Open: Linux io_uring + dma-buf, a SYCL *compute-kernel* read (`benchmarks/sycl_usm_probe.cpp` ready; needs icpx), NPU-side access. **30 Nov (Antigravity, branch not merged):** Level Zero compute-kernel read of DMA'd USM PASS (0 bad words, corruption self-test); io_uring functional on WSL2 only |
 | Gate 3 | prototype + ablations | not started (correctly gated) |
 
 ---
