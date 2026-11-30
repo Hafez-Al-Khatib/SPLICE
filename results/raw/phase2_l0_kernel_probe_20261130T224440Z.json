@@ -1,0 +1,117 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "phase2_l0_kernel_probe",
+ "created_utc": "2026-11-30T22:44:01+00:00",
+ "git": {
+  "commit": "5194694445cc3ae89d997af6e2470bf0124042d4",
+  "branch": "antigravity/handoff-h1-h3",
+  "dirty": false,
+  "source_sha256": {
+   "benchmarks/bench_nvme_usm.cpp": "4d280253d25b78c6499e2313107e52a98e51116490548ad6fe7a1f383807c618",
+   "benchmarks/bench_control_plane.cpp": "43d6aafd9fd71630bf1e4bddf390bd5ce2141569b86e863e2d71b426745c093e",
+   "benchmarks/sycl_usm_probe.cpp": "c2139cb02504af625b76fed0332452befb3e1eed4ff5522c568fd3d7a9a39c32",
+   "benchmarks/l0_usm_kernel_probe.cpp": "1ea935bf4f63283c0d145f17f4c9ef07d029d5ab97d7ea49e655e87c6245395a",
+   "benchmarks/CMakeLists.txt": "0f8178e254b4eeb6b4c5a69c5efa32c5842b26b47b7ccc55ff68b54869760d9d",
+   "runtime/include/splice/platform.hpp": "80abb2715c7ea5c6e6c678eb665bba2cbc3eeb0a4ba8f1741c6f8c6a14d118fc",
+   "runtime/include/splice/async_io.hpp": "8892395512048db756d639077c1870447abfbfe9168d49aabce940b1c5f86306",
+   "runtime/include/splice/level_zero_dyn.hpp": "260882c96bc13c52297198adb387f0d3af1eb66a69def653186098c28279f1e1",
+   "benchmarks/run_benchmarks.py": "ab8b69f1c0c8ff9e42132cf7c10cc17de662c568a33223261b3e7c736cde2224"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "run_benchmarks.py --l0-kernel-json ~\\AppData\\Local\\Temp/splice_runs/l0_kernel_probe_raw_fix.json",
+ "status": "PASS",
+ "probe_raw_file": "l0_kernel_probe_raw_fix.json",
+ "probe": {
+  "status": "PASS",
+  "corruption_selftest_passed": true,
+  "module_source": "opencl_icd_native_zebin",
+  "device": "Intel(R) Arc(TM) 140T GPU (16GB)",
+  "driver_version": "0x0103887a",
+  "async_io_backend": "ioring",
+  "usm_pointer_type": "shared",
+  "blocks": 16,
+  "block_bytes": 2097152,
+  "total_bytes": 33554432,
+  "io_errors": 0,
+  "gpu_bad_words": 0,
+  "warm_gpu_bad_words": 0,
+  "cpu_bad_words": 0,
+  "module_compile_us": 631.2,
+  "dma_us": 8809.8,
+  "dma_GBps": 3.80876,
+  "cold_dma_to_kernel_us": 1380.7,
+  "cold_dma_to_kernel_GBps": 24.3025,
+  "warm_kernel_read_us": {
+   "n": 10,
+   "mean": 701.85,
+   "p50": 686.8,
+   "p95": 1181.6,
+   "p99": 1181.6,
+   "min": 509.8,
+   "max": 1181.6
+  },
+  "warm_kernel_read_GBps": {
+   "n": 10,
+   "mean": 50.2354,
+   "p50": 49.6367,
+   "p95": 65.8188,
+   "p99": 65.8188,
+   "min": 28.3975,
+   "max": 65.8188
+  },
+  "peak_rss_bytes": 139526144
+ }
+}
