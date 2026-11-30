@@ -207,11 +207,11 @@ def main(argv=None) -> int:
                   "download_MBps": round(m["safetensors_bytes"] / 1e6 / max(dt, 1e-6), 1)})
         manifest["models"][n] = m
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        manifest_path.write_text(json.dumps(_scrub_home(manifest), indent=2))
+        manifest_path.write_text(json.dumps(_scrub_home(manifest), indent=2), newline="\n")
         _log(f"done {n} in {dt/60:.1f} min ({m['download_MBps']} MB/s) -> {local}")
 
     manifest["updated"] = _dt.datetime.now().isoformat(timespec="seconds")
-    manifest_path.write_text(json.dumps(_scrub_home(manifest), indent=2))
+    manifest_path.write_text(json.dumps(_scrub_home(manifest), indent=2), newline="\n")
     _log(f"manifest -> {manifest_path}")
     return 0
 

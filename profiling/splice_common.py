@@ -230,7 +230,7 @@ def write_summary(kind: str, payload: dict, sources: list[Path] | None = None, t
     # portable file names only (a ':' on NTFS would silently create an alternate data stream)
     name = re.sub(r"[^A-Za-z0-9._-]+", "_", name)
     out = RESULTS_RAW / name
-    out.write_text(json.dumps(scrub(doc), indent=1, default=_json_default))
+    out.write_text(json.dumps(scrub(doc), indent=1, default=_json_default), newline="\n")  # LF, as in git
     return out
 
 
