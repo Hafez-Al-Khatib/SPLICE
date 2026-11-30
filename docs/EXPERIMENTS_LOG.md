@@ -5,6 +5,24 @@ comes from a JSON file in `results/raw/` unless it is explicitly marked *model* 
 
 ---
 
+## 2026-12-01 — Antigravity H1–H3 branch reviewed, fixed and merged (Claude Code)
+
+- **Merged** `antigravity/handoff-h1-h3` into main after a code review (10 findings) and fixes in `5194694`.
+- **Level Zero ABI bug, confirmed and fixed:** the branch used `MODULE_DESC = 0x19` and `KERNEL_DESC = 0x1b`; the spec
+  values are `0x1b` and `0x1d`. Intel's GPU driver ignores the field, so the original PASS stands, but with
+  `ZE_ENABLE_VALIDATION_LAYER=1 ZE_ENABLE_PARAMETER_VALIDATION=1` the old binary fails `zeModuleCreate`
+  (`0x78000004`, invalid argument) and the fixed one passes.
+- **H1 re-run** from commit `5194694`, clean tree (`phase2_l0_kernel_probe_20261130T224440Z.json`): **PASS**, 0 bad
+  words on GPU and CPU, corruption self-test PASS. Cold kernel 1,381 µs, warm p50 687 µs (49.6 GB/s); the earlier
+  run had 1,052 / 459 µs. Single runs vary this much, so the "first-touch penalty" is still a hypothesis.
+- **NPU draft numbers need care.** The committed `phase0_npu_draft_*` files report K-token "bursts" that include the
+  whole prompt prefill (NPU K = 4: 1,784 ms ≈ 594 ms prefill + 3 × 397 ms). A real draft step is K × ITL
+  (NPU ≈ 1.6 s, iGPU ≈ 49 ms, CPU ≈ 39 ms at K = 4, as exported). Their in-process concurrency ratios also mixed two
+  timing methods. Both are fixed in the script (`draft_step_ms_est`; streamer timing everywhere) for the
+  symmetric-INT4 re-run.
+- **Linux:** storage telemetry now resolves the block device that holds the test file (checked in WSL2: virtual
+  disk, 512/4096 B sectors) instead of always reading `nvme0`. WSL2 build is warning-free with `-Wall -Wextra`.
+
 ## 2026-11-30 (evening) — Qwen1.5-MoE Gate 1 and review of the Antigravity work (Claude Code)
 
 ### TL;DR
