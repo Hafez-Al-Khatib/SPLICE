@@ -51,9 +51,9 @@ files (never `*.py` remote code or pickle `*.bin`). Revisions are pinned in
 
 | Asset | HF repo @ revision | Size | Status 2026-11-27 |
 |---|---|---|---|
-| Qwen1.5-MoE-A2.7B (spec typo: "Qwen2.5-MoE" → 404) | `Qwen/Qwen1.5-MoE-A2.7B` @ `1a758c50ecb6` | 28.63 GB | ❌ not downloaded (bandwidth) |
+| Qwen1.5-MoE-A2.7B (spec typo: "Qwen2.5-MoE" → 404) | `Qwen/Qwen1.5-MoE-A2.7B` @ `1a758c50ecb6` | 28.63 GB | ⏳ downloading since 2026-11-30 (`robust_fetch.py`, ~0.6–1.4 MB/s) |
 | DeepSeek-V2-Lite | `deepseek-ai/DeepSeek-V2-Lite` @ `604d5664dddd` | 31.41 GB | ❌ not downloaded (bandwidth) |
-| Granite-3.1-1B-A400M (fallback) | `ibm-granite/granite-3.1-1b-a400m-base` @ `408b6e90baab` | 2.67 GB | ⏸ incomplete: 1.99 GB on disk when the fetcher stopped at 08:06 (shard 2 sha256-verified; shard 1 at 1.31 / 1.99 GB, resumable `.part`) |
+| Granite-3.1-1B-A400M (fallback) | `ibm-granite/granite-3.1-1b-a400m-base` @ `408b6e90baab` | 2.67 GB | ✅ complete 2026-11-30 (both shards sha256-verified; 1.99 GB fetched 27 Nov, the last 0.52 GB on 30 Nov) |
 | Qwen2.5-0.5B (draft) | `Qwen/Qwen2.5-0.5B` @ `060db6499f32` | 0.99 GB | ❌ not downloaded |
 | Gemma-4-26B-A4B (GGUF, Ollama) | local Ollama blob `sha256-7121486771cb…` | 17.99 GB | ✅ local (used read-only for layout and I/O tests and for the Ollama baseline) |
 | WikiText-2 raw (test, train) | `Salesforce/wikitext` @ `b08601e04326` | 0.7 / 6.4 MB | ✅ |

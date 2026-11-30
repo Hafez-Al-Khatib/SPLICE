@@ -22,7 +22,7 @@ installs or another OS are in [`docs/HANDOFF_ANTIGRAVITY.md`](docs/HANDOFF_ANTIG
 
 | Phase | Gate | State |
 |---|---|---|
-| 1. MoE locality profiling | power-law skew + measurable K-token dedup on Qwen1.5-MoE / DeepSeek-V2-Lite | **run on Gemma-4-26B-A4B** (local GGUF; validated vs. Ollama to 0.011 nats). Gate-1 criteria pass on this substitute; the named models are still to be downloaded. 26 tests |
+| 1. MoE locality profiling | power-law skew + measurable K-token dedup on Qwen1.5-MoE / DeepSeek-V2-Lite | **run on Gemma-4-26B-A4B** (local GGUF; validated vs. Ollama to 0.011 nats). Gate-1 criteria pass on this substitute. **Granite-3.1-1B-A400M** (HF safetensors): coalescing passes, caching fails (near-uniform routing). Qwen1.5-MoE is downloading. 26 tests |
 | 2. NVMe + USM micro-benchmarks | zero-copy DMA→USM visibility + GB/s at 2–8 MB reads | **measured on the testbed (Windows)**: ~5.2 GB/s, zero-copy PASS |
 | 3. Runtime prototype | ablations vs. baselines | not started (gated on 1 + 2) |
 

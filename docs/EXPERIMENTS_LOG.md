@@ -5,6 +5,54 @@ comes from a JSON file in `results/raw/` unless it is explicitly marked *model* 
 
 ---
 
+## 2026-11-30 — follow-up session (Claude Code)
+
+### TL;DR
+1. **Granite-3.1-1B-A400M profiled: Gate 1 fails on it (mixed result).** It is the first HF-safetensors MoE
+   through the full pipeline (commit `09dc487`, clean tree, 317 s, peak RSS 7.41 GB).
+   - **Coalescing passes:** K=4 saves 46% of expert reads, 11.6 points beyond chance, and cuts synchronous
+     rounds from 24 to 6 per token.
+   - **Both caching criteria fail:** routing is near-uniform (Zipf s 0.71, normalized entropy 0.945), and with
+     k/E = 25% a 20% cache holds fewer experts than one token uses. LRU@20% is 0.355 (threshold 0.40; uniform 0.20).
+   - **Router lookahead is the strongest predictor yet:** 0.89 recall one layer ahead (Markov 0.62, popularity 0.41).
+   Granite is a contrast case, not a Gate-1 model: SPLICE's caching tier helps little on load-balanced,
+   high-k/E MoEs, while coalescing and router lookahead carry over.
+2. **The Gate-1 checkpoint is downloading:** `Qwen/Qwen1.5-MoE-A2.7B` (28.6 GB), then the draft
+   `Qwen/Qwen2.5-0.5B`, in the background with `robust_fetch.py`. The link gives 0.6–1.4 MB/s today (vs
+   0.01–0.3 on 27 Nov). Granite's remaining 523 MB finished in 6 min (sha256 OK).
+3. **Peak memory is now recorded without `psutil`** (Windows `GetProcessMemoryInfo` fallback in
+   `splice_common.peak_rss_bytes()`; `bench_control_plane` also records it: 99 MB).
+4. **The control plane and Level Zero probes were re-run from a committed tree** (`git.commit` set,
+   `dirty: false`). Routing lookups stay within budget (max p99 20.9 µs vs 200 µs), but full-step p99 tails are
+   ~25% higher than on 27 Nov (537 vs 435 µs, Gemma-4 K=8). The router code is unchanged, so this is daytime
+   background load. A run that overlapped the Granite download was ~2× noisier and is in `superseded_results\`.
+5. **Repository:** pushed to GitHub. The repo is **public** and has no license yet. `.gitattributes` keeps LF line
+   endings, and summaries are now written with LF, so the recorded sha256 hashes hold on Windows clones.
+6. **Handoff:** `docs/HANDOFF_ANTIGRAVITY.md` lists the work that needs installs, Linux or an owner decision:
+   SYCL kernel check (oneAPI), NPU draft latency (OpenVINO), io_uring (Linux), and the license.
+
+### Granite-3.1-1B-A400M details (`results/raw/phase1_moe_locality_ibm-granite_granite-3.1-1b-a400m-base_granite_*.json`)
+Shape: 24 MoE layers × 32 experts, top-8, hidden 1024, expert intermediate 512. Base model, raw-text corpora:
+16,384 calibration tokens and 8,192 per evaluation domain (GSM8K, HumanEval, WikiText-2). Perplexity
+3.33 / 2.94 / 11.05.
+
+| Metric (all_eval) | Value |
+|---|---|
+| Hit rate @10 / 20 / 30% capacity, static held-out | 0.196 / 0.326 / 0.480 |
+| … LRU / LFU / Belady OPT @20% | 0.355 / 0.371 / 0.552 |
+| Unique/requested experts, K = 2 / 4 / 8 (uniform-random baseline) | 0.763 (0.875) / 0.540 (0.684) / 0.346 (0.450) |
+| Next-layer recall at budget k=8, d=1: router / Markov / popularity / random | 0.888 / 0.619 / 0.409 / 0.250 |
+| Same at d=3 | 0.819 / 0.590 / 0.387 / 0.250 |
+| Fetches per token @20% capacity, K=1 → K=4 | 123.8 → 77.3 (−38%); rounds/token 24 → 6 |
+| Python control plane per layer, median / p99 (K=1, 4, 8) | 10 / 64, 23 / 154, 58 / 301 µs |
+
+Compared with Gemma-4-26B-A4B (k/E = 6%), Granite's experts are used far more evenly, so no hot set (static
+or LRU) reaches the 0.40 bar. The parts of SPLICE that do not depend on skew (K-token coalescing,
+router-lookahead prefetch) hold up on both models. The Python control-plane p99 at K=8 (301 µs) is above
+the 0.2 ms budget; the C++ path measures ≤ 21 µs for lookups.
+
+---
+
 ## 2026-11-27 — overnight session (Claude Code, unattended)
 
 ### TL;DR (read this first)
@@ -58,7 +106,7 @@ comes from a JSON file in `results/raw/` unless it is explicitly marked *model* 
 
 | Gate | Criterion (START_HERE.md §5) | Status |
 |---|---|---|
-| **Gate 1** | power-law skew + measurable multi-token dedup on Qwen1.5-MoE-A2.7B / DeepSeek-V2-Lite | ⛔ **not evaluated on the named models** (download-blocked). ✅ **PASS on substitute Gemma-4-26B-A4B** under the explicit criteria in `profile_moe_locality.py` (dynamic locality LRU@20% = 0.78 ≥ 0.40; K=4 savings 0.40 ≥ 0.10 with beyond-chance gain 0.22 > 0.05). ⚠️ The *static* hot-set criterion **fails** (0.31 < 0.40). |
+| **Gate 1** | power-law skew + measurable multi-token dedup on Qwen1.5-MoE-A2.7B / DeepSeek-V2-Lite | ⛔ **not evaluated on the named models** (download-blocked). ✅ **PASS on substitute Gemma-4-26B-A4B** under the explicit criteria in `profile_moe_locality.py` (dynamic locality LRU@20% = 0.78 ≥ 0.40; K=4 savings 0.40 ≥ 0.10 with beyond-chance gain 0.22 > 0.05). ⚠️ The *static* hot-set criterion **fails** (0.31 < 0.40). **30 Nov:** ❌ fails on Granite-3.1-1B-A400M (dedup passes; static 0.33 and LRU 0.36 < 0.40, near-uniform routing, k/E = 25%). Qwen1.5-MoE downloading. |
 | **Gate 2** | zero-copy async NVMe DMA ↔ L0 USM visibility + acceptable GB/s at 2–8 MB | 🟡 **PASS on Windows** (IoRing/IOCP → `zeMemAllocShared`, verified by CPU and GPU copy engine, ~5.2 GB/s). Open: Linux io_uring + dma-buf, a SYCL *compute-kernel* read (`benchmarks/sycl_usm_probe.cpp` ready; needs icpx), NPU-side access |
 | Gate 3 | prototype + ablations | not started (correctly gated) |
 
