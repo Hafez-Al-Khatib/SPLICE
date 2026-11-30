@@ -27,7 +27,9 @@
 #else
 #include <errno.h>
 #if defined(__linux__) && __has_include(<liburing.h>)
+#define splice __glibc_splice_syscall
 #include <liburing.h>
+#undef splice
 #define SPLICE_HAVE_LIBURING 1
 #endif
 #endif

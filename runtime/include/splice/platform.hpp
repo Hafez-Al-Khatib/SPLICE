@@ -27,7 +27,12 @@
 #include <psapi.h>
 #include <intrin.h>
 #else
+// glibc exposes `ssize_t splice(...)` in <fcntl.h> when _GNU_SOURCE is active (which libstdc++
+// defines by default), colliding with `namespace splice`. Rename the C symbol during inclusion
+// while keeping _GNU_SOURCE intact so O_DIRECT remains defined.
+#define splice __glibc_splice_syscall
 #include <fcntl.h>
+#undef splice
 #include <fstream>
 #include <sys/resource.h>
 #include <sys/stat.h>

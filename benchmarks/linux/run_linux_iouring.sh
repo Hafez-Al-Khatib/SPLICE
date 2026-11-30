@@ -15,8 +15,29 @@ if grep -qiE "microsoft|wsl" /proc/sys/kernel/osrelease 2>/dev/null; then
   IS_WSL=1
 fi
 
-echo "[SPLICE H3] repo=${REPO_ROOT} run_dir=${RUN_DIR} is_wsl=${IS_WSL}"
-cmake -S "${REPO_ROOT}/benchmarks" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release
+WORK_REPO="${REPO_ROOT}"
+LINUX_CLONE=""
+if [ "${IS_WSL}" -eq 1 ] && ! git -C "${REPO_ROOT}" rev-parse HEAD >/dev/null 2>&1; then
+  # Windows git worktrees embed a Windows path in .git (gitdir: C:/...) that Linux git cannot
+  # resolve over /mnt/c; clone the committed branch to ext4 so CMake & splice_common record git.commit.
+  MAIN_REPO="$(cd "${REPO_ROOT}/../.." && pwd)"
+  BRANCH="$(tr -d '\r\n' < "${MAIN_REPO}/.git/worktrees/$(basename "${REPO_ROOT}")/HEAD" | sed 's|^ref: refs/heads/||')"
+  LINUX_CLONE="${RUN_DIR}/repo_linux"
+  rm -rf "${LINUX_CLONE}"
+  git clone --branch "${BRANCH}" --single-branch "${MAIN_REPO}" "${LINUX_CLONE}"
+  WORK_REPO="${LINUX_CLONE}"
+fi
+
+cleanup() {
+  rm -f "${TEST_FILE}"
+  if [ -n "${LINUX_CLONE}" ]; then
+    rm -rf "${LINUX_CLONE}"
+  fi
+}
+trap cleanup EXIT
+
+echo "[SPLICE H3] repo=${WORK_REPO} run_dir=${RUN_DIR} is_wsl=${IS_WSL}"
+cmake -S "${WORK_REPO}/benchmarks" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release
 cmake --build "${BUILD_DIR}" -j"$(nproc)"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -33,16 +54,18 @@ RAW_NVME="${RUN_DIR}/bench_nvme_usm_linux_${STAMP}.json"
 
 if [ -e "${TEST_FILE}" ]; then
   echo "[SPLICE H3] ERROR: test file ${TEST_FILE} was not deleted!" >&2
-  rm -f "${TEST_FILE}"
   exit 1
 fi
 
 if [ "${IS_WSL}" -eq 1 ]; then
   # WSL2 I/O is virtualised: emit phase2_linux_iouring_functional_wsl2_* so paper scripts'
   # phase2_nvme_usm_* globs never mistake virtualised numbers for native hardware sweeps.
-  python3 -I "${REPO_ROOT}/benchmarks/run_benchmarks.py" --linux-functional-json "${RAW_NVME}" --tag wsl2
+  python3 -I "${WORK_REPO}/benchmarks/run_benchmarks.py" --linux-functional-json "${RAW_NVME}" --tag wsl2
+  if [ "${WORK_REPO}" != "${REPO_ROOT}" ]; then
+    cp -f "${WORK_REPO}"/results/raw/phase2_linux_iouring_functional_wsl2_*.json "${REPO_ROOT}/results/raw/"
+  fi
 else
-  python3 -I "${REPO_ROOT}/benchmarks/run_benchmarks.py" --nvme-json "${RAW_NVME}" --tag linux_native
+  python3 -I "${WORK_REPO}/benchmarks/run_benchmarks.py" --nvme-json "${RAW_NVME}" --tag linux_native
 fi
 
 echo "[SPLICE H3] complete."
