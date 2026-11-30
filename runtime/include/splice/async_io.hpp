@@ -27,7 +27,9 @@
 #else
 #include <errno.h>
 #if defined(__linux__) && __has_include(<liburing.h>)
+#define splice __glibc_splice_syscall
 #include <liburing.h>
+#undef splice
 #define SPLICE_HAVE_LIBURING 1
 #endif
 #endif
@@ -84,11 +86,13 @@ class IocpReader final : public AsyncReader {
  public:
   const char* name() const override { return "iocp"; }
   bool open(const std::string& path, bool direct, unsigned max_inflight, std::string& err) override {
+    close();
     file_ = open_read_handle(path, direct, &size_, err);
     if (file_ == INVALID_HANDLE_VALUE) return false;
     port_ = CreateIoCompletionPort(file_, nullptr, 1, 0);
-    if (!port_) { err = win_err("CreateIoCompletionPort"); return false; }
+    if (!port_) { err = win_err("CreateIoCompletionPort"); CloseHandle(file_); file_ = INVALID_HANDLE_VALUE; return false; }
     ops_.resize(max_inflight);
+    free_.clear();
     for (unsigned i = 0; i < max_inflight; ++i) free_.push_back(i);
     return true;
   }
@@ -160,6 +164,7 @@ class IoRingReader final : public AsyncReader {
  public:
   const char* name() const override { return "ioring"; }
   bool open(const std::string& path, bool direct, unsigned max_inflight, std::string& err) override {
+    close();
     IORING_CAPABILITIES caps{};
     HRESULT hr = QueryIoRingCapabilities(&caps);
     if (FAILED(hr)) { err = "QueryIoRingCapabilities hr=" + std::to_string((long)hr); return false; }
@@ -171,7 +176,7 @@ class IoRingReader final : public AsyncReader {
     sq = std::min<UINT32>(sq, caps.MaxSubmissionQueueSize);
     IORING_CREATE_FLAGS flags{IORING_CREATE_REQUIRED_FLAGS_NONE, IORING_CREATE_ADVISORY_FLAGS_NONE};
     hr = CreateIoRing(caps.MaxVersion, flags, sq, std::min<UINT32>(2 * sq, caps.MaxCompletionQueueSize), &ring_);
-    if (FAILED(hr)) { err = "CreateIoRing hr=" + std::to_string((long)hr); return false; }
+    if (FAILED(hr)) { err = "CreateIoRing hr=" + std::to_string((long)hr); CloseHandle(file_); file_ = INVALID_HANDLE_VALUE; return false; }
     return true;
   }
   bool enqueue(const ReadReq& r, std::string& err) override {
@@ -193,9 +198,10 @@ class IoRingReader final : public AsyncReader {
   }
   int reap(ReadDone* out, int max_out, int min_wait, std::string& err) override {
     int n = pop(out, max_out);
-    if (n < min_wait) {
+    const int target_wait = std::min(min_wait, max_out);
+    if (n < target_wait) {
       UINT32 submitted = 0;
-      HRESULT hr = SubmitIoRing(ring_, (UINT32)(min_wait - n), INFINITE, &submitted);
+      HRESULT hr = SubmitIoRing(ring_, (UINT32)(target_wait - n), INFINITE, &submitted);
       if (FAILED(hr) && hr != HRESULT_FROM_WIN32(WAIT_TIMEOUT)) { err = "SubmitIoRing(wait) hr=" + std::to_string((long)hr); return -1; }
       n += pop(out + n, max_out - n);
     }
@@ -245,18 +251,23 @@ class IoUringReader final : public AsyncReader {
  public:
   const char* name() const override { return "io_uring"; }
   bool open(const std::string& path, bool direct, unsigned max_inflight, std::string& err) override {
+    close();
     fd_ = open_direct_fd(path, direct, &size_, err);
     if (fd_ < 0) return false;
     unsigned entries = 1;
-    while (entries < 2 * max_inflight) entries <<= 1;
+    while (entries < 2 * max_inflight && entries < 16384u) entries <<= 1;
     int r = io_uring_queue_init(entries, &ring_, 0);
-    if (r < 0) { err = "io_uring_queue_init: " + std::to_string(r); return false; }
+    if (r < 0) { err = "io_uring_queue_init: " + std::to_string(r); ::close(fd_); fd_ = -1; return false; }
     init_ = true;
     return true;
   }
   bool enqueue(const ReadReq& r, std::string& err) override {
     io_uring_sqe* sqe = io_uring_get_sqe(&ring_);
-    if (!sqe) { io_uring_submit(&ring_); sqe = io_uring_get_sqe(&ring_); }
+    if (!sqe) {
+      int sr = io_uring_submit(&ring_);
+      if (sr < 0) { err = "io_uring_submit(flush): " + std::to_string(sr); return false; }
+      sqe = io_uring_get_sqe(&ring_);
+    }
     if (!sqe) { err = "io_uring: SQ full"; return false; }
     io_uring_prep_read(sqe, fd_, r.buf, r.length, r.offset);
     io_uring_sqe_set_data64(sqe, r.tag);
@@ -270,8 +281,12 @@ class IoUringReader final : public AsyncReader {
   int reap(ReadDone* out, int max_out, int min_wait, std::string& err) override {
     int n = 0;
     io_uring_cqe* cqe = nullptr;
-    if (min_wait > 0) {
-      int r = io_uring_wait_cqe_nr(&ring_, &cqe, (unsigned)min_wait);
+    if (min_wait > 0 && max_out > 0) {
+      unsigned wait_nr = (unsigned)std::min(min_wait, max_out);
+      int r;
+      do {
+        r = io_uring_wait_cqe_nr(&ring_, &cqe, wait_nr);
+      } while (r == -EINTR);
       if (r < 0) { err = "io_uring_wait_cqe_nr: " + std::to_string(r); return -1; }
     }
     while (n < max_out && io_uring_peek_cqe(&ring_, &cqe) == 0 && cqe) {

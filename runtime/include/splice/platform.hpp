@@ -27,9 +27,17 @@
 #include <psapi.h>
 #include <intrin.h>
 #else
+// glibc exposes `ssize_t splice(...)` in <fcntl.h> when _GNU_SOURCE is active (which libstdc++
+// defines by default), colliding with `namespace splice`. Rename the C symbol during inclusion
+// while keeping _GNU_SOURCE intact so O_DIRECT remains defined.
+#define splice __glibc_splice_syscall
 #include <fcntl.h>
+#undef splice
+#include <fstream>
 #include <sys/resource.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <sys/sysmacros.h>
 #include <sys/utsname.h>
 #include <unistd.h>
 #if defined(__x86_64__) || defined(__i386__)
@@ -319,8 +327,49 @@ inline StorageInfo storage_info_for(const std::string& path) {
   CloseHandle(hd);
   si.temperature_c = query_disk_temperature(si.disk_number);
 #else
-  (void)path;
-  si.bus = "unknown(linux: see /sys/block)";
+  auto read_line = [](const std::string& p) -> std::string {
+    std::ifstream f(p);
+    std::string s;
+    if (std::getline(f, s)) {
+      while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
+    }
+    return s;
+  };
+  std::string rel = read_line("/proc/sys/kernel/osrelease");
+  const bool is_wsl = (rel.find("microsoft") != std::string::npos || rel.find("WSL") != std::string::npos);
+  // Resolve the block device that holds `path` (or its directory, if the file does not exist yet):
+  // st_dev -> /sys/dev/block/MAJ:MIN -> whole disk (a partition's parent) -> model and sector sizes.
+  struct stat st{};
+  if (stat(path.c_str(), &st) != 0) {
+    const size_t cut = path.find_last_of('/');
+    const std::string dir = cut == std::string::npos ? "." : (cut == 0 ? "/" : path.substr(0, cut));
+    if (stat(dir.c_str(), &st) != 0) st.st_dev = 0;
+  }
+  std::string disk;
+  if (st.st_dev != 0) {
+    const std::string link = "/sys/dev/block/" + std::to_string(major(st.st_dev)) + ":" + std::to_string(minor(st.st_dev));
+    if (char* rp = realpath(link.c_str(), nullptr)) {
+      disk = rp;
+      std::free(rp);
+      struct stat pst{};
+      if (stat((disk + "/partition").c_str(), &pst) == 0) disk = disk.substr(0, disk.find_last_of('/'));
+    }
+  }
+  const std::string name = disk.empty() ? "" : disk.substr(disk.find_last_of('/') + 1);
+  if (!name.empty()) {
+    si.product = read_line(disk + "/device/model");
+    si.revision = read_line(disk + "/device/firmware_rev");
+    if (si.revision.empty()) si.revision = read_line(disk + "/device/rev");
+    const std::string lbs = read_line(disk + "/queue/logical_block_size");
+    const std::string pbs = read_line(disk + "/queue/physical_block_size");
+    if (!lbs.empty()) si.logical_sector = (uint32_t)std::stoul(lbs);
+    if (!pbs.empty()) si.physical_sector = (uint32_t)std::stoul(pbs);
+    if (is_wsl) si.bus = "virtualized(WSL2:" + name + ")";
+    else if (name.rfind("nvme", 0) == 0) si.bus = "NVMe";
+    else si.bus = "block(" + name + ")";
+  } else {
+    si.bus = is_wsl ? "virtualized(WSL2)" : "unknown(linux: no block device for path)";
+  }
 #endif
   return si;
 }
@@ -344,6 +393,9 @@ inline SystemInfo system_info(const std::string& probe_path) {
   utsname u{};
   uname(&u);
   s.os = std::string(u.sysname) + " " + u.release;
+  if (s.os.find("microsoft") != std::string::npos || s.os.find("WSL") != std::string::npos) {
+    s.os += " (WSL2)";
+  }
   s.ram_bytes = (uint64_t)sysconf(_SC_PHYS_PAGES) * (uint64_t)sysconf(_SC_PAGE_SIZE);
   s.logical_cpus = (unsigned)sysconf(_SC_NPROCESSORS_ONLN);
 #endif
@@ -357,7 +409,9 @@ inline uint64_t free_disk_bytes(const std::string& dir) {
   if (GetDiskFreeSpaceExW(widen(dir).c_str(), &avail, nullptr, nullptr)) return avail.QuadPart;
   return 0;
 #else
-  (void)dir;
+  struct statvfs sv{};
+  const std::string target = dir.empty() ? "." : dir;
+  if (statvfs(target.c_str(), &sv) == 0) return (uint64_t)sv.f_bavail * (uint64_t)sv.f_frsize;
   return UINT64_MAX;
 #endif
 }

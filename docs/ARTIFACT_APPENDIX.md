@@ -24,14 +24,14 @@ blocks plus git status and per-file sha256 of the code that produced it (`schema
 | Item | Status | Version / note |
 |---|---|---|
 | Level Zero loader (`System32\ze_loader.dll`) | ✅ installed | 1.24.1 (NPU driver also ships a private loader 1.21.9) |
-| Level Zero **headers** / oneAPI Base Toolkit | ❌ missing | `bench_nvme_usm` uses a run-time-loaded ABI subset instead (`runtime/include/splice/level_zero_dyn.hpp`) |
-| SYCL compiler (`icpx`/`icx`, DPC++) | ❌ missing | no `sycl::malloc_shared` or SYCL-kernel tests possible yet |
-| OpenCL ICD loader | ✅ | 3.0.6.0 |
+| Level Zero **headers** / oneAPI Base Toolkit | ❌ missing (native fallback PASS) | `bench_nvme_usm` and `l0_usm_kernel_probe` use the runtime-loaded ABI subset in `runtime/include/splice/level_zero_dyn.hpp`; `l0_usm_kernel_probe` compiles kernels via `OpenCL.dll` → native Zebin ELF → `zeModuleCreate`. Offline installer (`2026.0.0.193`) cached awaiting UAC elevation |
+| SYCL compiler (`icpx`/`icx`, DPC++) | ❌ missing (pending UAC) | `benchmarks/sycl_usm_probe.cpp` upgraded for Level Zero GPU selector + cold/warm compute verify; `icpx` awaiting UAC elevation of cached oneAPI installer. Gate-2 compute-kernel zero-copy closed natively by `l0_usm_kernel_probe` |
+| OpenCL ICD loader | ✅ | 3.0.6.0 (used by `l0_usm_kernel_probe` `clBuildProgram` → native Zebin binary) |
 | Vulkan loader | ✅ | 1.4.313.0 |
-| OpenVINO (Python/C++ dev) | ❌ missing | only the driver-store NPU plugin 2024.4 exists |
+| OpenVINO (Python dev `.venv/`) | ✅ (installed 2026-11-30) | `.venv/` on Python 3.11.6: `openvino 2026.5.0`, `openvino-genai 2026.5.0.0`, `openvino-tokenizers 2026.5.0.0`, `huggingface-hub 2.5.0`, `numpy 2.4.6`; exposes `['CPU', 'GPU', 'NPU']` |
 | DirectStorage runtime (`dstorage.dll`) | ❌ missing | NuGet SDK not installed; Windows **IoRing** used instead |
 | Windows IoRing | ✅ | `QueryIoRingCapabilities`: MaxVersion **IORING_VERSION_4 (400)**, SQ ≤ 65536, CQ ≤ 131072; header `ioringapi.h` in SDK 10.0.26100.0 |
-| Linux io_uring | ⚠️ not testable | host is Windows. WSL2 Ubuntu-24.04 kernel 6.6.87.2 supports io_uring, but the distro has no g++/cmake/liburing headers (not installed; needs sudo) and WSL I/O is virtualised, so it is unsuitable for numbers |
+| Linux io_uring | ⚠️ WSL2 functional PASS | Host is Windows; WSL2 `Ubuntu-24.04` (kernel `6.6.87.2-microsoft-standard-WSL2`) has `g++ 13.3.0`, `cmake 3.28.3`, `pkg-config 1.8.1`, `liburing-dev 2.5-1build1`. All 48+4 functional configs passed (0 errors; `virtualized_io: true`, `paper_timing_eligible: false`; bare-metal Ubuntu pending) |
 | MSVC | ✅ | VS Build Tools 2022, toolset 14.44.35207 |
 | CMake / Ninja | ✅ (VS-bundled, not on PATH) | CMake 3.31.6-msvc6 |
 | Windows SDK | ✅ | 10.0.26100.0 |
@@ -51,10 +51,11 @@ files (never `*.py` remote code or pickle `*.bin`). Revisions are pinned in
 
 | Asset | HF repo @ revision | Size | Status 2026-11-27 |
 |---|---|---|---|
-| Qwen1.5-MoE-A2.7B (spec typo: "Qwen2.5-MoE" → 404) | `Qwen/Qwen1.5-MoE-A2.7B` @ `1a758c50ecb6` | 28.63 GB | ⏳ downloading since 2026-11-30 (`robust_fetch.py`, ~0.6–1.4 MB/s) |
-| DeepSeek-V2-Lite | `deepseek-ai/DeepSeek-V2-Lite` @ `604d5664dddd` | 31.41 GB | ❌ not downloaded (bandwidth) |
+| Qwen1.5-MoE-A2.7B (spec typo: "Qwen2.5-MoE" → 404) | `Qwen/Qwen1.5-MoE-A2.7B` @ `1a758c50ecb6` | 28.64 GB | ✅ complete 2026-11-30 (cached in `~/.cache/splice_models/`) |
+| DeepSeek-V2-Lite | `deepseek-ai/DeepSeek-V2-Lite` @ `604d5664dddd` | 31.41 GB | ❌ not downloaded yet |
 | Granite-3.1-1B-A400M (fallback) | `ibm-granite/granite-3.1-1b-a400m-base` @ `408b6e90baab` | 2.67 GB | ✅ complete 2026-11-30 (both shards sha256-verified; 1.99 GB fetched 27 Nov, the last 0.52 GB on 30 Nov) |
-| Qwen2.5-0.5B (draft) | `Qwen/Qwen2.5-0.5B` @ `060db6499f32` | 0.99 GB | ❌ not downloaded |
+| Qwen2.5-0.5B (draft) | `Qwen/Qwen2.5-0.5B` @ `060db6499f32` | 1.00 GB | ✅ complete 2026-11-30 (cached in `~/.cache/splice_models/`) |
+| Qwen2.5-Coder-0.5B-Instruct INT4 (OpenVINO NPU/iGPU/CPU draft; `Qwen2.5-0.5B-Instruct-int4-ov` → 404) | `OpenVINO/Qwen2.5-Coder-0.5B-Instruct-int4-ov` @ `339876973306` | 348.8 MB | ✅ complete 2026-11-30 (16 files, `openvino_model.bin` sha256-verified) |
 | Gemma-4-26B-A4B (GGUF, Ollama) | local Ollama blob `sha256-7121486771cb…` | 17.99 GB | ✅ local (used read-only for layout and I/O tests and for the Ollama baseline) |
 | WikiText-2 raw (test, train) | `Salesforce/wikitext` @ `b08601e04326` | 0.7 / 6.4 MB | ✅ |
 | GSM8K (test) | `openai/gsm8k` @ `740312add88f` | 0.4 MB | ✅ |
@@ -125,12 +126,33 @@ python    -I paper/scripts/plot_phase1.py --tag gemma4_26b && python -I paper/sc
 Validation result: `results/raw/phase1_gguf_validation_gemma4_26b_*.json`. On 77 generated tokens over 4
 prompts, argmax agreement with Ollama is 98.96% and the mean log-prob error is 0.0106 nats.
 
+### D.2 Handoff H1–H3 runs (2026-11-30)
+
+```bash
+# H1 — Native Level Zero compute-kernel zero-copy probe (32 MiB IoRing DMA -> zeMemAllocShared -> Arc 140T kernel)
+# The probes take only <pattern file> [--json PATH] (16 x 2 MiB blocks and 10 warm passes are fixed).
+# 1) write a pattern file and keep it (bounded sweep; 1 GiB is enough)
+build/bench/Release/bench_nvme_usm.exe --file <run_dir>/splice_pattern_1g.bin --file-gib 1 --keep-file --quick --no-l0
+# 2) probe (set ZE_ENABLE_VALIDATION_LAYER=1 ZE_ENABLE_PARAMETER_VALIDATION=1 to check the L0 ABI subset)
+build/bench/Release/l0_usm_kernel_probe.exe <run_dir>/splice_pattern_1g.bin --json <run_dir>/l0_kernel.json
+python -I benchmarks/run_benchmarks.py --l0-kernel-json <run_dir>/l0_kernel.json
+# 3) delete <run_dir>/splice_pattern_1g.bin afterwards
+
+# H1 (optional once icpx is installed via UAC-elevated oneAPI installer)
+icpx -fsycl -O2 benchmarks/sycl_usm_probe.cpp -Iruntime/include -o <run_dir>/sycl_usm_probe.exe
+<run_dir>/sycl_usm_probe.exe <run_dir>/splice_pattern_1g.bin --json <run_dir>/sycl_probe.json
+python -I benchmarks/run_benchmarks.py --sycl-json <run_dir>/sycl_probe.json
+
+# H2 — OpenVINO NPU / iGPU / CPU draft latency & NPU+GPU concurrency (.venv on Python 3.11.6)
+.venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py
+.venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py --devices NPU --tokens 64 --burst-trials 4 --npu-max-prompt 128 --npu-min-resp 64 --npu-turbo --tag npu_shortctx_turbo
+
+# H3 — Linux io_uring verification; the script takes no arguments and detects WSL2 vs bare metal itself.
+# Output: phase2_linux_iouring_functional_{wsl2,linux_native}_*.json (paper scripts do not read these yet).
+bash benchmarks/linux/run_linux_iouring.sh
+```
+
 ## E. Known deviations from the charter
-1. **Windows-first measurements.** The charter asks for Ubuntu 24.04 first. No native Linux install
-   exists on the testbed, so all Phase 2 numbers are Windows (IoRing/IOCP). The io_uring backend is
-   implemented but untested.
-2. **No SYCL / OpenVINO dev stack.** Zero-copy is validated with the Level Zero copy engine reading
-   DMA-written `zeMemAllocShared` pages, not with a SYCL compute kernel or an OpenVINO NPU remote
-   tensor.
-3. **No initial git commit yet.** Result JSONs carry `git.commit = null` plus per-file sha256. Make
-   the first commit and re-run so results carry a commit hash.
+1. **Windows-first + WSL2 functional `io_uring`.** All paper-eligible Phase 2 I/O numbers remain Windows (`IoRing`/`IOCP`) until a bare-metal Ubuntu 24.04 boot runs `benchmarks/linux/run_linux_iouring.sh` (it detects bare metal itself) and the Phase 2 paper scripts learn to read its `phase2_linux_iouring_functional_linux_native_*` output. WSL2 `Ubuntu-24.04` functionally verifies the `liburing` build, `io_uring` async SQ/CQ path, and data-integrity checks (`virtualized_io: true`, `paper_timing_eligible: false`).
+2. **Gate-2 compute zero-copy closed natively; `icpx` & OpenVINO RemoteTensor pending.** Gate-2 GPU compute-kernel zero-copy verification is closed on Windows by `l0_usm_kernel_probe.exe` (Arc 140T native Zebin via `OpenCL.dll` + `zeModuleCreate` reading `IoRing`-DMA-written `zeMemAllocShared` pages, with 1-bit corruption self-test); `sycl_usm_probe.cpp` is ready for `icpx` once UAC completes. OpenVINO NPU draft latency and NPU+iGPU concurrency are verified via `.venv/`; explicit NPU `RemoteTensor` zero-copy remains future work.
+3. **Commit provenance.** Pre-commit Phase 1/2 runs from 2026-11-27 carry `git.commit = null`; all new 2026-11-30 runs (`phase2_l0_kernel_probe_*`, `phase0_npu_draft_*`, `phase2_linux_iouring_functional_*`) carry exact non-null `git.commit`, `branch`, `dirty: false`, and per-file `sha256`.

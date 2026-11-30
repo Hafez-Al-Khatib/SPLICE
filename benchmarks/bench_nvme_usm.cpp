@@ -200,7 +200,8 @@ static bool sample_verify_file(const std::string& path, uint64_t size) {
   if (!r || !r->open(path, true, 4, err) || r->size() != size) return false;
   uint8_t* b = (uint8_t*)page_alloc(1 << 20);
   bool ok = true;
-  for (uint64_t off : {0ull, (size / 2) & ~(kAlign - 1), (size - (1 << 20)) & ~(kAlign - 1)}) {
+  const uint64_t check_offs[3] = {0, (size / 2) & ~(kAlign - 1), (size - (uint64_t{1} << 20)) & ~(kAlign - 1)};
+  for (uint64_t off : check_offs) {
     ReadDone d{};
     r->enqueue({off, 1u << 20, b, 1}, err);
     r->submit(err);
@@ -241,6 +242,11 @@ static FileSetup ensure_test_file(const std::string& path, uint64_t size) {
 #else
   struct stat st{};
   if (stat(path.c_str(), &st) == 0 && (uint64_t)st.st_size == size && sample_verify_file(path, size)) { fs.reused = true; return fs; }
+  std::string parent = path.find_last_of('/') != std::string::npos ? path.substr(0, path.find_last_of('/')) : ".";
+  if (free_disk_bytes(parent) < size + (10ull << 30)) {
+    fs.error = "not enough free disk space (need test file + 10 GiB margin)";
+    return fs;
+  }
   int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC
 #ifdef O_DIRECT
                                     | O_DIRECT
