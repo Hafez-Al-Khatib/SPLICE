@@ -200,7 +200,8 @@ static bool sample_verify_file(const std::string& path, uint64_t size) {
   if (!r || !r->open(path, true, 4, err) || r->size() != size) return false;
   uint8_t* b = (uint8_t*)page_alloc(1 << 20);
   bool ok = true;
-  for (uint64_t off : {(uint64_t)0, (size / 2) & ~(kAlign - 1), (size - (1ull << 20)) & ~(kAlign - 1)}) {
+  const uint64_t check_offs[3] = {0, (size / 2) & ~(kAlign - 1), (size - (uint64_t{1} << 20)) & ~(kAlign - 1)};
+  for (uint64_t off : check_offs) {
     ReadDone d{};
     r->enqueue({off, 1u << 20, b, 1}, err);
     r->submit(err);
