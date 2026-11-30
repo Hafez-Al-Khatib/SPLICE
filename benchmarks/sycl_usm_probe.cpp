@@ -138,7 +138,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   const std::string ptr_type = usm_type_str(sycl::get_pointer_type(buf, q.get_context()));
-  if (rd->size() <= kBlk) {
+  if (rd->size() < kBlk + 4096) {
     std::printf("pattern file too small (%llu bytes)\n", (unsigned long long)rd->size());
     rd->close();
     sycl::free(buf, q); sycl::free(offs, q); sycl::free(bad, q);

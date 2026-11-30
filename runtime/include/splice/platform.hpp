@@ -37,6 +37,7 @@
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/sysmacros.h>
 #include <sys/utsname.h>
 #include <unistd.h>
 #if defined(__x86_64__) || defined(__i386__)
@@ -326,8 +327,7 @@ inline StorageInfo storage_info_for(const std::string& path) {
   CloseHandle(hd);
   si.temperature_c = query_disk_temperature(si.disk_number);
 #else
-  (void)path;
-  auto read_line = [](const char* p) -> std::string {
+  auto read_line = [](const std::string& p) -> std::string {
     std::ifstream f(p);
     std::string s;
     if (std::getline(f, s)) {
@@ -337,15 +337,38 @@ inline StorageInfo storage_info_for(const std::string& path) {
   };
   std::string rel = read_line("/proc/sys/kernel/osrelease");
   const bool is_wsl = (rel.find("microsoft") != std::string::npos || rel.find("WSL") != std::string::npos);
-  std::string nvme_model = read_line("/sys/class/nvme/nvme0/model");
-  if (!nvme_model.empty()) {
-    si.bus = "NVMe";
-    si.product = nvme_model;
-    si.revision = read_line("/sys/class/nvme/nvme0/firmware_rev");
-    si.logical_sector = 512;
-    si.physical_sector = 512;
+  // Resolve the block device that holds `path` (or its directory, if the file does not exist yet):
+  // st_dev -> /sys/dev/block/MAJ:MIN -> whole disk (a partition's parent) -> model and sector sizes.
+  struct stat st{};
+  if (stat(path.c_str(), &st) != 0) {
+    const size_t cut = path.find_last_of('/');
+    const std::string dir = cut == std::string::npos ? "." : (cut == 0 ? "/" : path.substr(0, cut));
+    if (stat(dir.c_str(), &st) != 0) st.st_dev = 0;
+  }
+  std::string disk;
+  if (st.st_dev != 0) {
+    const std::string link = "/sys/dev/block/" + std::to_string(major(st.st_dev)) + ":" + std::to_string(minor(st.st_dev));
+    if (char* rp = realpath(link.c_str(), nullptr)) {
+      disk = rp;
+      std::free(rp);
+      struct stat pst{};
+      if (stat((disk + "/partition").c_str(), &pst) == 0) disk = disk.substr(0, disk.find_last_of('/'));
+    }
+  }
+  const std::string name = disk.empty() ? "" : disk.substr(disk.find_last_of('/') + 1);
+  if (!name.empty()) {
+    si.product = read_line(disk + "/device/model");
+    si.revision = read_line(disk + "/device/firmware_rev");
+    if (si.revision.empty()) si.revision = read_line(disk + "/device/rev");
+    const std::string lbs = read_line(disk + "/queue/logical_block_size");
+    const std::string pbs = read_line(disk + "/queue/physical_block_size");
+    if (!lbs.empty()) si.logical_sector = (uint32_t)std::stoul(lbs);
+    if (!pbs.empty()) si.physical_sector = (uint32_t)std::stoul(pbs);
+    if (is_wsl) si.bus = "virtualized(WSL2:" + name + ")";
+    else if (name.rfind("nvme", 0) == 0) si.bus = "NVMe";
+    else si.bus = "block(" + name + ")";
   } else {
-    si.bus = is_wsl ? "virtualized(WSL2)" : "unknown(linux: see /sys/block)";
+    si.bus = is_wsl ? "virtualized(WSL2)" : "unknown(linux: no block device for path)";
   }
 #endif
   return si;

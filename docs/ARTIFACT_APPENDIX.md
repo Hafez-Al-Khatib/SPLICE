@@ -130,23 +130,29 @@ prompts, argmax agreement with Ollama is 98.96% and the mean log-prob error is 0
 
 ```bash
 # H1 — Native Level Zero compute-kernel zero-copy probe (32 MiB IoRing DMA -> zeMemAllocShared -> Arc 140T kernel)
-build/bench/Release/l0_usm_kernel_probe.exe --file-gib 4 --blocks 16 --block-kib 2048 --warm-reads 10 --json <run_dir>/l0_kernel.json
+# The probes take only <pattern file> [--json PATH] (16 x 2 MiB blocks and 10 warm passes are fixed).
+# 1) write a pattern file and keep it (bounded sweep; 1 GiB is enough)
+build/bench/Release/bench_nvme_usm.exe --file <run_dir>/splice_pattern_1g.bin --file-gib 1 --keep-file --quick --no-l0
+# 2) probe (set ZE_ENABLE_VALIDATION_LAYER=1 ZE_ENABLE_PARAMETER_VALIDATION=1 to check the L0 ABI subset)
+build/bench/Release/l0_usm_kernel_probe.exe <run_dir>/splice_pattern_1g.bin --json <run_dir>/l0_kernel.json
 python -I benchmarks/run_benchmarks.py --l0-kernel-json <run_dir>/l0_kernel.json
+# 3) delete <run_dir>/splice_pattern_1g.bin afterwards
 
 # H1 (optional once icpx is installed via UAC-elevated oneAPI installer)
 icpx -fsycl -O2 benchmarks/sycl_usm_probe.cpp -Iruntime/include -o <run_dir>/sycl_usm_probe.exe
-<run_dir>/sycl_usm_probe.exe --file-gib 4 --blocks 16 --block-kib 2048 --warm-reads 10 --json <run_dir>/sycl_probe.json
+<run_dir>/sycl_usm_probe.exe <run_dir>/splice_pattern_1g.bin --json <run_dir>/sycl_probe.json
 python -I benchmarks/run_benchmarks.py --sycl-json <run_dir>/sycl_probe.json
 
 # H2 — OpenVINO NPU / iGPU / CPU draft latency & NPU+GPU concurrency (.venv on Python 3.11.6)
 .venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py
 .venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py --devices NPU --tokens 64 --burst-trials 4 --npu-max-prompt 128 --npu-min-resp 64 --npu-turbo --tag npu_shortctx_turbo
 
-# H3 — Linux io_uring functional verification in WSL2 Ubuntu-24.04 (virtualized I/O; bare-metal runner uses --linux-native)
+# H3 — Linux io_uring verification; the script takes no arguments and detects WSL2 vs bare metal itself.
+# Output: phase2_linux_iouring_functional_{wsl2,linux_native}_*.json (paper scripts do not read these yet).
 bash benchmarks/linux/run_linux_iouring.sh
 ```
 
 ## E. Known deviations from the charter
-1. **Windows-first + WSL2 functional `io_uring`.** All paper-eligible Phase 2 I/O numbers remain Windows (`IoRing`/`IOCP`) until a bare-metal Ubuntu 24.04 boot runs `benchmarks/linux/run_linux_iouring.sh --linux-native`. WSL2 `Ubuntu-24.04` functionally verifies the `liburing` build, `io_uring` async SQ/CQ path, and data-integrity checks (`virtualized_io: true`, `paper_timing_eligible: false`).
+1. **Windows-first + WSL2 functional `io_uring`.** All paper-eligible Phase 2 I/O numbers remain Windows (`IoRing`/`IOCP`) until a bare-metal Ubuntu 24.04 boot runs `benchmarks/linux/run_linux_iouring.sh` (it detects bare metal itself) and the Phase 2 paper scripts learn to read its `phase2_linux_iouring_functional_linux_native_*` output. WSL2 `Ubuntu-24.04` functionally verifies the `liburing` build, `io_uring` async SQ/CQ path, and data-integrity checks (`virtualized_io: true`, `paper_timing_eligible: false`).
 2. **Gate-2 compute zero-copy closed natively; `icpx` & OpenVINO RemoteTensor pending.** Gate-2 GPU compute-kernel zero-copy verification is closed on Windows by `l0_usm_kernel_probe.exe` (Arc 140T native Zebin via `OpenCL.dll` + `zeModuleCreate` reading `IoRing`-DMA-written `zeMemAllocShared` pages, with 1-bit corruption self-test); `sycl_usm_probe.cpp` is ready for `icpx` once UAC completes. OpenVINO NPU draft latency and NPU+iGPU concurrency are verified via `.venv/`; explicit NPU `RemoteTensor` zero-copy remains future work.
 3. **Commit provenance.** Pre-commit Phase 1/2 runs from 2026-11-27 carry `git.commit = null`; all new 2026-11-30 runs (`phase2_l0_kernel_probe_*`, `phase0_npu_draft_*`, `phase2_linux_iouring_functional_*`) carry exact non-null `git.commit`, `branch`, `dirty: false`, and per-file `sha256`.

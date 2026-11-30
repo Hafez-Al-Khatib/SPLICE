@@ -20,8 +20,16 @@ LINUX_CLONE=""
 if [ "${IS_WSL}" -eq 1 ] && ! git -C "${REPO_ROOT}" rev-parse HEAD >/dev/null 2>&1; then
   # Windows git worktrees embed a Windows path in .git (gitdir: C:/...) that Linux git cannot
   # resolve over /mnt/c; clone the committed branch to ext4 so CMake & splice_common record git.commit.
-  MAIN_REPO="$(cd "${REPO_ROOT}/../.." && pwd)"
-  BRANCH="$(tr -d '\r\n' < "${MAIN_REPO}/.git/worktrees/$(basename "${REPO_ROOT}")/HEAD" | sed 's|^ref: refs/heads/||')"
+  # Follow the worktree's own `gitdir:` pointer instead of assuming where the worktree lives.
+  WT_GITDIR_WIN="$(sed -n 's|^gitdir: *||p' "${REPO_ROOT}/.git" | tr -d '\r\n')"
+  if [ -z "${WT_GITDIR_WIN}" ]; then
+    echo "[SPLICE H3] ERROR: ${REPO_ROOT}/.git is not a worktree pointer and git cannot read it" >&2
+    exit 1
+  fi
+  WT_GITDIR="$(wslpath -u "${WT_GITDIR_WIN}")"
+  MAIN_REPO="$(cd "${WT_GITDIR}/../../.." && pwd)"   # <main>/.git/worktrees/<id> -> <main>
+  BRANCH="$(tr -d '\r\n' < "${WT_GITDIR}/HEAD" | sed 's|^ref: refs/heads/||')"
+  echo "[SPLICE H3] note: measuring the committed tip of ${BRANCH}; uncommitted edits are not included"
   LINUX_CLONE="${RUN_DIR}/repo_linux"
   rm -rf "${LINUX_CLONE}"
   git clone --branch "${BRANCH}" --single-branch "${MAIN_REPO}" "${LINUX_CLONE}"

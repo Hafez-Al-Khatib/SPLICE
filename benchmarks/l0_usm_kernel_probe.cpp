@@ -10,6 +10,7 @@
 //
 // Usage: l0_usm_kernel_probe <pattern file> [--spv PATH] [--json PATH]
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <random>
 #include <string>
@@ -304,7 +305,7 @@ int main(int argc, char** argv) {
   auto* bad = static_cast<uint64_t*>(L.alloc_shared(kBlocks * sizeof(uint64_t), 64));
   const std::string be_name = available_backends().front();
   auto rd = make_reader(be_name);
-  if (!buf || !offs || !bad || !rd || !rd->open(data_path, true, kBlocks + 4, err) || rd->size() <= kBlk) {
+  if (!buf || !offs || !bad || !rd || !rd->open(data_path, true, kBlocks + 4, err) || rd->size() < kBlk + 4096) {
     std::printf("setup failed: %s\n", err.empty() ? "alloc or file too small" : err.c_str());
     if (rd) rd->close();
     L.free(buf); L.free(offs); L.free(bad);

@@ -209,7 +209,11 @@ def benchmark_device(model_dir: Path, device: str, tokens: int, npu_max_prompt: 
             "ov_perf_metrics": om,
         })
 
-    # Short speculative draft bursts: K=4 and K=5
+    # Short generate() calls with max_new_tokens = K. Each call starts from a fresh prompt, so its
+    # total includes the whole prompt prefill; it is NOT the cost of one speculative draft step,
+    # which only extends an existing KV cache by K tokens. The draft-step estimate is K x the
+    # steady-state per-token ITL measured above.
+    itl_p50 = summarize_ms(all_itl)["p50"]
     bursts = {}
     for K in (4, 5):
         tot_ms, dec_ms = [], []
@@ -220,8 +224,9 @@ def benchmark_device(model_dir: Path, device: str, tokens: int, npu_max_prompt: 
                 dec_ms.append(sum(r["itl_ms"]))
         bursts[f"K{K}"] = {
             "trials": burst_trials,
-            "total_step_ms": summarize_ms(tot_ms),
-            "decode_only_ms": summarize_ms(dec_ms),
+            "draft_step_ms_est": (K * itl_p50) if itl_p50 is not None else None,
+            "prefill_plus_k_tokens_ms": summarize_ms(tot_ms),
+            "k_minus_1_token_intervals_ms": summarize_ms(dec_ms),
         }
 
     del pipe
@@ -312,8 +317,9 @@ def test_inprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_max_
         rates: list[float] = []
         runs = []
         for rep in range(reps):
-            # Disable Python streamer during in-process concurrency so the C++ loop runs GIL-free.
-            r = run_single_prompt(pipe, PROMPTS[rep % len(PROMPTS)], tokens, use_streamer=False)
+            # Same timing method as the solo runs (streamer timestamps), so retention ratios compare
+            # like with like. The per-token callback holds the GIL for microseconds only.
+            r = run_single_prompt(pipe, PROMPTS[rep % len(PROMPTS)], tokens)
             itls.extend(r["itl_ms"])
             if r["steady_decode_tok_s"] is not None:
                 rates.append(r["steady_decode_tok_s"])
