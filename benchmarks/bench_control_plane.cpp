@@ -286,7 +286,9 @@ int main(int argc, char** argv) {
           .kv("note", "random Gaussian router weights/activations; agreement is a pessimistic proxy").end();
     }
   }
-  J.end().end();
+  J.end();  // results
+  J.obj("run").kv("peak_rss_bytes", peak_rss_bytes()).end();
+  J.end();
   std::printf("%s\n", J.str().c_str());
   return sink == 42 ? 1 : 0;
 }

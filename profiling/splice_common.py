@@ -167,7 +167,32 @@ def software_info(extra_modules: tuple[str, ...] = ()) -> dict:
     return sw
 
 
+def _peak_working_set_win32() -> int | None:
+    """Peak working set of this process via psapi.GetProcessMemoryInfo (no psutil needed)."""
+    import ctypes
+    from ctypes import wintypes
+
+    class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    psapi = ctypes.WinDLL("psapi", use_last_error=True)
+    k32.GetCurrentProcess.restype = wintypes.HANDLE
+    psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESS_MEMORY_COUNTERS), wintypes.DWORD]
+    psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+    pmc = PROCESS_MEMORY_COUNTERS()
+    pmc.cb = ctypes.sizeof(pmc)
+    if not psapi.GetProcessMemoryInfo(k32.GetCurrentProcess(), ctypes.byref(pmc), pmc.cb):
+        return None
+    return int(pmc.PeakWorkingSetSize)
+
+
 def peak_rss_bytes() -> int | None:
+    """Peak resident set of this process in bytes (psutil, then OS fallbacks); None if unknown."""
     try:
         import psutil
         p = psutil.Process()
@@ -175,9 +200,15 @@ def peak_rss_bytes() -> int | None:
         return int(getattr(mi, "peak_wset", 0) or getattr(mi, "rss", 0))
     except Exception:
         pass
+    if sys.platform == "win32":
+        try:
+            return _peak_working_set_win32()
+        except Exception:
+            return None
     try:
         import resource
-        return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) * 1024
+        maxrss = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+        return maxrss if sys.platform == "darwin" else maxrss * 1024  # macOS reports bytes, Linux KiB
     except Exception:
         return None
 

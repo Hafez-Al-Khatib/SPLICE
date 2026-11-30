@@ -15,7 +15,8 @@ unified-memory Mixture-of-Experts (MoE) inference runtime for AI PCs (Intel Core
 Read [`START_HERE.md`](START_HERE.md) first (charter + invariants), then
 [`docs/ARCHITECTURE_HANDOFF.md`](docs/ARCHITECTURE_HANDOFF.md) (spec + errata),
 [`docs/EXPERIMENTS_LOG.md`](docs/EXPERIMENTS_LOG.md) (measured results) and
-[`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md) (claims ↔ metrics).
+[`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md) (claims ↔ metrics). Open tasks that need system
+installs or another OS are in [`docs/HANDOFF_ANTIGRAVITY.md`](docs/HANDOFF_ANTIGRAVITY.md).
 
 ## Status
 
