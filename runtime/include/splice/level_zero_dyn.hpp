@@ -28,22 +28,34 @@ namespace splice::l0 {
 
 // ---- minimal ABI subset (Level Zero spec 1.x; values from ze_api.h) -------------------------
 using ze_result_t = uint32_t;
-struct _drv; struct _dev; struct _ctx; struct _cl; struct _ev;
+struct _drv; struct _dev; struct _ctx; struct _cl; struct _ev; struct _mod; struct _krn;
 using ze_driver_handle_t = _drv*;
 using ze_device_handle_t = _dev*;
 using ze_context_handle_t = _ctx*;
 using ze_command_list_handle_t = _cl*;
 using ze_event_handle_t = _ev*;
+using ze_module_handle_t = _mod*;
+using ze_kernel_handle_t = _krn*;
+using ze_module_build_log_handle_t = void*;
 
 enum : uint32_t {
   ST_DRIVER_PROPERTIES = 0x1, ST_DEVICE_PROPERTIES = 0x3, ST_COMMAND_QUEUE_GROUP_PROPERTIES = 0x6,
   ST_DEVICE_MEMORY_PROPERTIES = 0x7, ST_CONTEXT_DESC = 0xd, ST_COMMAND_QUEUE_DESC = 0xe,
   ST_DEVICE_MEM_ALLOC_DESC = 0x15, ST_HOST_MEM_ALLOC_DESC = 0x16, ST_MEMORY_ALLOCATION_PROPERTIES = 0x17,
+  ST_MODULE_DESC = 0x19, ST_KERNEL_DESC = 0x1b,
 };
 enum : uint32_t { DEV_GPU = 1, DEV_CPU = 2, DEV_FPGA = 3, DEV_MCA = 4, DEV_VPU = 5 };
 enum : uint32_t { QG_COMPUTE = 1, QG_COPY = 2 };
 enum : uint32_t { QMODE_SYNCHRONOUS = 1 };
 enum : uint32_t { MEM_UNKNOWN = 0, MEM_HOST = 1, MEM_DEVICE = 2, MEM_SHARED = 3 };
+enum : uint32_t { MOD_FMT_IL_SPIRV = 0 };
+enum : uint32_t { INDIRECT_HOST = 1u << 0, INDIRECT_DEVICE = 1u << 1, INDIRECT_SHARED = 1u << 2 };
+struct module_desc_t {
+  uint32_t stype; const void* pNext; uint32_t format; size_t inputSize;
+  const uint8_t* pInputModule; const char* pBuildFlags; const void* pConstants;
+};
+struct kernel_desc_t { uint32_t stype; const void* pNext; uint32_t flags; const char* pKernelName; };
+struct group_count_t { uint32_t groupCountX, groupCountY, groupCountZ; };
 
 struct driver_properties_t { uint32_t stype; void* pNext; uint8_t uuid[16]; uint32_t driverVersion; };
 struct device_properties_t {
@@ -109,6 +121,19 @@ struct Api {
   ze_result_t (*zeCommandListDestroy)(ze_command_list_handle_t) = nullptr;
   // Optional (loader >= 1.18): initialise several driver types in one process.
   ze_result_t (*zeInitDrivers)(uint32_t*, ze_driver_handle_t*, void*) = nullptr;
+  // Optional compute-kernel execution (used by l0_usm_kernel_probe)
+  ze_result_t (*zeModuleCreate)(ze_context_handle_t, ze_device_handle_t, const module_desc_t*, ze_module_handle_t*,
+                                ze_module_build_log_handle_t*) = nullptr;
+  ze_result_t (*zeModuleDestroy)(ze_module_handle_t) = nullptr;
+  ze_result_t (*zeModuleBuildLogGetString)(ze_module_build_log_handle_t, size_t*, char*) = nullptr;
+  ze_result_t (*zeModuleBuildLogDestroy)(ze_module_build_log_handle_t) = nullptr;
+  ze_result_t (*zeKernelCreate)(ze_module_handle_t, const kernel_desc_t*, ze_kernel_handle_t*) = nullptr;
+  ze_result_t (*zeKernelDestroy)(ze_kernel_handle_t) = nullptr;
+  ze_result_t (*zeKernelSetIndirectAccess)(ze_kernel_handle_t, uint32_t) = nullptr;
+  ze_result_t (*zeKernelSetGroupSize)(ze_kernel_handle_t, uint32_t, uint32_t, uint32_t) = nullptr;
+  ze_result_t (*zeKernelSetArgumentValue)(ze_kernel_handle_t, uint32_t, size_t, const void*) = nullptr;
+  ze_result_t (*zeCommandListAppendLaunchKernel)(ze_command_list_handle_t, ze_kernel_handle_t, const group_count_t*,
+                                                 ze_event_handle_t, uint32_t, ze_event_handle_t*) = nullptr;
 };
 // ze_init_driver_type_desc_t {stype, pNext, flags}; GPU = 1, NPU = 2. The stype constant is the
 // value we believe ze_api.h assigns to ZE_STRUCTURE_TYPE_INIT_DRIVER_TYPE_DESC (unverified without
@@ -163,6 +188,16 @@ class LevelZero {
     SPLICE_ZE_SYM(zeCommandListAppendMemoryCopy); SPLICE_ZE_SYM(zeCommandListDestroy);
 #undef SPLICE_ZE_SYM
     bind(api.zeInitDrivers, "zeInitDrivers");  // optional
+    bind(api.zeModuleCreate, "zeModuleCreate");
+    bind(api.zeModuleDestroy, "zeModuleDestroy");
+    bind(api.zeModuleBuildLogGetString, "zeModuleBuildLogGetString");
+    bind(api.zeModuleBuildLogDestroy, "zeModuleBuildLogDestroy");
+    bind(api.zeKernelCreate, "zeKernelCreate");
+    bind(api.zeKernelDestroy, "zeKernelDestroy");
+    bind(api.zeKernelSetIndirectAccess, "zeKernelSetIndirectAccess");
+    bind(api.zeKernelSetGroupSize, "zeKernelSetGroupSize");
+    bind(api.zeKernelSetArgumentValue, "zeKernelSetArgumentValue");
+    bind(api.zeCommandListAppendLaunchKernel, "zeCommandListAppendLaunchKernel");
     if (!ok) error = "ze_loader is missing required entry points";
     return ok;
   }
@@ -287,6 +322,15 @@ class LevelZero {
     ze_command_list_handle_t cl = nullptr;
     ze_result_t r = api.zeCommandListCreateImmediate(ctx, d.device, &qd, &cl);
     if (r != 0) { err = "zeCommandListCreateImmediate = " + hex(r); return nullptr; }
+    return cl;
+  }
+  ze_command_list_handle_t make_compute_list(std::string& err) {
+    const DeviceInfo& d = devices[gpu];
+    int ord = d.compute_ordinal >= 0 ? d.compute_ordinal : 0;
+    command_queue_desc_t qd{ST_COMMAND_QUEUE_DESC, nullptr, (uint32_t)ord, 0, 0, QMODE_SYNCHRONOUS, 0};
+    ze_command_list_handle_t cl = nullptr;
+    ze_result_t r = api.zeCommandListCreateImmediate(ctx, d.device, &qd, &cl);
+    if (r != 0) { err = "zeCommandListCreateImmediate(compute) = " + hex(r); return nullptr; }
     return cl;
   }
   ze_result_t copy(ze_command_list_handle_t cl, void* dst, const void* src, size_t n) {
