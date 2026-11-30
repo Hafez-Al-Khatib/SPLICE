@@ -103,7 +103,7 @@ Serve an MoE larger than the memory budget on a laptop SoC (CPU + iGPU + NPU sha
 | iGPU | 12.1 ms/token | fast | competes with verify on the same engine |
 | NPU | 397 ms/token **as exported** | about 0.9 GB/s DRAM; runs in parallel without interference | invalid export; re-run with symmetric INT4 |
 - **Decision rule:** the NPU drafts if (K−1) × t_draft fits inside the verify-plus-I/O time of a window. At Gemma@20% that is about 92 ms of I/O per K = 4 window (model), so the NPU qualifies at ≤ 30 ms/token. Otherwise draft on the CPU and record the DRAM contention.
-- This changes **invariant 3** ("NPU speculative multi-token coalescing K = 4–5") into "speculative coalescing with an adaptive K; drafter on the NPU when measurements allow." **This is your decision (§9).**
+- This changes **invariant 3** ("NPU speculative multi-token coalescing K = 4–5") into "speculative coalescing with an adaptive K; drafter on the NPU when measurements allow." **Adopted by the owner on 2026-11-30** (`START_HERE.md` invariant 3, errata E17).
 
 ### C6 I/O engine
 IoRing (Windows) and io_uring (Linux), QD from the miss count, NVMe thermal guard at 70 °C (already in place).
@@ -116,7 +116,7 @@ The iGPU runs dense layers and expert FFNs directly on USM. Zero-copy is now val
 |---|---|
 | 1 Zero-copy | kept; the staging ring and cache are both USM arenas, promotion is a metadata move |
 | 2 Native sparsity, no trained predictors | kept (router lookahead, Markov) |
-| 3 NPU K = 4–5 coalescing | **proposed change**: adaptive K, measured drafter placement |
+| 3 NPU K = 4–5 coalescing | **changed (adopted 2026-11-30)**: adaptive K ∈ {1, …, 5}, measured drafter placement |
 | 4 < 0.2 ms control plane | kept (lookup p99 ≤ 25 µs measured; adaptive K adds O(K) work) |
 | 5 Deterministic quality | kept; causal truncation and static precision are both exact |
 
@@ -210,10 +210,10 @@ Break-even points: bytes α* = 0.93 (Gemma, Qwen) and 0.69 (Granite); I/O time �
 3. Implement items 2–5 of §7 in `profiling/moe_analysis.py`, with tests, and re-score all models.
 4. Antigravity: symmetric-INT4 NPU re-run (item 1); bare-metal Linux run if you approve a boot.
 5. DeepSeek-V2-Lite download (about 31 GB, about 5.5 h at today's speed) for the fourth model.
-6. Decide on invariant 3, then start Phase 3: minimal runtime = C1 + C2 + C6 + C7 at K = 1, then C3, then C4/C5. Each step is an ablation row.
+6. Invariant 3 is decided (adaptive K, adopted 2026-11-30). Start Phase 3: minimal runtime = C1 + C2 + C6 + C7 at K = 1, then C3, then C4/C5. Each step is an ablation row.
 7. Write the workshop paper from the measured findings while Phase 3 proceeds.
 
 ### Decisions for you
-- **Invariant 3:** keep "NPU, K = 4–5" as stated, or switch to "adaptive K, drafter by measurement"?
+- ~~**Invariant 3:** keep "NPU, K = 4–5" as stated, or switch to "adaptive K, drafter by measurement"?~~ **Decided 2026-11-30: adaptive K, drafter by measurement.**
 - **License:** Apache-2.0 (Antigravity's PR) or another license; the repo is public.
 - **Cold precision default:** INT3 instead of INT2 (quality vs +50% cold bytes).

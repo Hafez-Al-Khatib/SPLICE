@@ -32,7 +32,9 @@ comes from a JSON file in `results/raw/` unless it is explicitly marked *model* 
    Also unsourced: the "K=1 baseline 30.3 tok/s" and the 13–31 tok/s envelopes (projections).
 5. **Design v2** (`docs/DESIGN_V2.md`): dynamic cache budgeted in units of k, separate prefetch staging ring,
    router lookahead on the iGPU, adaptive K with causal window truncation, drafter placement by measurement,
-   INT3 instead of INT2 for cold experts. It proposes changing invariant 3; that is the owner's decision.
+   INT3 instead of INT2 for cold experts. **Invariant 3 changed (owner decision, 2026-11-30):** fixed
+   "NPU, K = 4 to 5" becomes adaptive K ∈ {1, …, 5} with the drafter placed by measurement
+   (`START_HERE.md`, errata E17).
 
 | Qwen1.5-MoE-A2.7B (all_eval; 24 layers × 60 experts, top-4 + shared expert) | Value |
 |---|---|
