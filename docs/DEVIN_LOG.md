@@ -37,3 +37,33 @@ export SPLICE_RUN_DIR="$SCRATCH/run" HF_HUB_OFFLINE=1
 ```
 
 Artifacts: `results/raw/phase1_moe_locality_deepseek-ai_DeepSeek-V2-Lite_cloud_20261202T174212Z.json` (smoke) and `results/raw/phase1_deepseek_v2_lite_full_oom_cloud.json` (stop record).
+
+### Follow-up: default full run with temporary VM swap
+
+- **Provenance:** Clean commit `4c4808a9d9d9305a8dedc3ac6107e420d2fec9cb`; the same model revision was re-fetched and verified. No profiling defaults or code changed.
+- **Full run passed:** All five batches completed, tracing 40,960 tokens with router reconstruction agreement 1.0000. The original Gate 1 passed: dynamic locality and K = 4 deduplication passed, although static skew did not. Zipf s was 0.450 and normalized entropy was 0.976. Next-layer recall at the top-k budget was 0.827 for router lookahead and 0.433 for Markov. At K = 4, the unique/requested ratio was 0.706, saving 29.4% of independent expert requests.
+- **Cloud memory, not testbed telemetry:** A temporary 40 GiB swapfile let the default run complete. Peak RSS was 30.45 GiB (`time -v`); sampled peak swap use was 10.97 GiB for the profiler (`VmSwap`) and 12.24 GiB for the VM (`/proc/meminfo`). These memory figures, wall times and Python control-plane timings are machine-dependent. The swapfile was disabled and removed after the run, and the model weight shards were deleted again. The trace and datasets remain outside the repository.
+- **Deferred:** `stage1_analysis.py` is absent on the approved baseline, so `gate`, `staging`, and `spec` were not run. The full summary does not include the exact C/k LRU lift sweep or prefetch-width frontier.
+
+| Full evaluation cache budget | Static (held out) | LRU | LFU | OPT |
+|---|---:|---:|---:|---:|
+| 10% | 0.135 | 0.296 | 0.198 | 0.484 |
+| 20% | 0.271 | 0.461 | 0.357 | 0.672 |
+| 30% | 0.380 | 0.569 | 0.469 | 0.765 |
+
+At the 20% budget, DeepSeek’s LRU hit rate was below Gemma’s and above Granite’s and Qwen’s. Its K = 4 request savings exceeded Qwen’s but not Gemma’s or Granite’s. The comparison JSON retains the exact reference files, including Gemma’s distinct chat calibration.
+
+Commands from the repo root, using the same scratch cache and offline profiling environment as above:
+
+```bash
+sudo -n install -m 0600 /dev/null /var/lib/splice-swapfile
+sudo -n fallocate -l 40G /var/lib/splice-swapfile
+sudo -n mkswap /var/lib/splice-swapfile
+sudo -n swapon /var/lib/splice-swapfile
+HF_HUB_OFFLINE=0 python -I profiling/robust_fetch.py deepseek-ai/DeepSeek-V2-Lite --revision 604d5664dddd88a0433dbae533b7fe9472482de0
+/usr/bin/time -v -o "$SCRATCH/swap-full.time" python -I profiling/profile_moe_locality.py --model deepseek-ai/DeepSeek-V2-Lite --tag cloud
+sudo -n swapoff /var/lib/splice-swapfile
+sudo -n rm -- /var/lib/splice-swapfile
+```
+
+Artifacts: `results/raw/phase1_moe_locality_deepseek-ai_DeepSeek-V2-Lite_cloud_20261202T180820Z.json` (full profile) and `results/raw/phase1_deepseek_v2_lite_swap_cloud.json` (memory measurements, pinned inputs, and model comparisons).

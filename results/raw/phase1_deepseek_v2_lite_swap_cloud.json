@@ -1,0 +1,370 @@
+{
+  "tag": "cloud",
+  "git": {
+    "commit": "4c4808a9d9d9305a8dedc3ac6107e420d2fec9cb",
+    "branch": "devin/deepseek-v2-lite",
+    "dirty": false
+  },
+  "post_run_git_commit": "4c4808a9d9d9305a8dedc3ac6107e420d2fec9cb",
+  "command": "python -I profiling/profile_moe_locality.py --model deepseek-ai/DeepSeek-V2-Lite --tag cloud",
+  "exit_code": 0,
+  "signal": null,
+  "peak_rss_kib": 31931732,
+  "wall_s": 988.08,
+  "system_swap_total_kib": 41943036,
+  "system_swap_used_before_kib": 2840,
+  "system_swap_used_after_kib": 832628,
+  "swappiness": 1,
+  "sample_interval_s": 5,
+  "sampled_peak_swap_kib": {
+    "system_swap_used_kib": 12836588,
+    "process_swap_kib": 11503520
+  },
+  "batch_completion_snapshots": [
+    {
+      "elapsed_s": 169.68,
+      "system_swap_used_kib": 12309556,
+      "VmHWM": 31830208,
+      "VmRSS": 28035124,
+      "RssAnon": 8651760,
+      "RssFile": 19383364,
+      "RssShmem": 0,
+      "VmSwap": 11481660,
+      "batch": 1,
+      "expected_batches": 5
+    },
+    {
+      "elapsed_s": 335.67,
+      "system_swap_used_kib": 10033024,
+      "VmHWM": 31931732,
+      "VmRSS": 29131528,
+      "RssAnon": 11760740,
+      "RssFile": 17370788,
+      "RssShmem": 0,
+      "VmSwap": 8322476,
+      "batch": 2,
+      "expected_batches": 5
+    },
+    {
+      "elapsed_s": 515.28,
+      "system_swap_used_kib": 11378016,
+      "VmHWM": 31931732,
+      "VmRSS": 29080536,
+      "RssAnon": 10424360,
+      "RssFile": 18656176,
+      "RssShmem": 0,
+      "VmSwap": 9659264,
+      "batch": 3,
+      "expected_batches": 5
+    },
+    {
+      "elapsed_s": 683.53,
+      "system_swap_used_kib": 10057928,
+      "VmHWM": 31931732,
+      "VmRSS": 29593532,
+      "RssAnon": 11759484,
+      "RssFile": 17834048,
+      "RssShmem": 0,
+      "VmSwap": 8324704,
+      "batch": 4,
+      "expected_batches": 5
+    },
+    {
+      "elapsed_s": 863.15,
+      "system_swap_used_kib": 9839732,
+      "VmHWM": 31931732,
+      "VmRSS": 30034268,
+      "RssAnon": 11993900,
+      "RssFile": 18040368,
+      "RssShmem": 0,
+      "VmSwap": 8091108,
+      "batch": 5,
+      "expected_batches": 5
+    }
+  ],
+  "created_utc": "2026-12-02T18:08:53.654822+00:00",
+  "status": "ok",
+  "model": {
+    "name": "deepseek-ai/DeepSeek-V2-Lite",
+    "revision": "604d5664dddd88a0433dbae533b7fe9472482de0",
+    "arch": "deepseek_v2",
+    "shape": {
+      "hidden_size": 2048,
+      "expert_intermediate_size": 1408,
+      "num_experts": 64,
+      "top_k": 6,
+      "moe_layers": 26,
+      "num_hidden_layers": 27,
+      "k_over_E": 0.09375,
+      "vocab_size": 102400,
+      "n_shared_experts": 2
+    }
+  },
+  "collection": {
+    "tokens": 40960,
+    "wall_s": 855.8914721440015,
+    "tokens_per_s": 47.856534774666606,
+    "weight_load_s": 142.04735327996605,
+    "layer_compute_s": 658.20242108198,
+    "lookahead_s": 19.044453297981818,
+    "safetensors_bytes_read": 153716304896,
+    "threads": 8,
+    "batch_seqs": 16,
+    "seq_len": 512,
+    "router_reconstruction_agreement": 1.0
+  },
+  "peak_rss_measurement": "GNU time -v; machine-dependent",
+  "swap_measurement": "sampled from /proc/meminfo and profiler /proc/<pid>/status; machine-dependent",
+  "weight_download": {
+    "repo_id": "deepseek-ai/DeepSeek-V2-Lite",
+    "revision": "604d5664dddd88a0433dbae533b7fe9472482de0",
+    "complete": true,
+    "bytes_total": 31418716933,
+    "bytes_on_disk": 31418716933,
+    "bytes_this_run": 31413626576,
+    "seconds": 173.7
+  },
+  "datasets": {
+    "wikitext2": {
+      "repo_id": "Salesforce/wikitext",
+      "file": "wikitext-2-raw-v1/test-00000-of-00001.parquet",
+      "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+      "bytes": 732610
+    },
+    "wikitext2_train": {
+      "repo_id": "Salesforce/wikitext",
+      "file": "wikitext-2-raw-v1/train-00000-of-00001.parquet",
+      "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+      "bytes": 6357543
+    },
+    "gsm8k": {
+      "repo_id": "openai/gsm8k",
+      "file": "main/test-00000-of-00001.parquet",
+      "revision": "740312add88f781978c0658806c59bc2815b9866",
+      "bytes": 419088
+    },
+    "humaneval": {
+      "repo_id": "openai/openai_humaneval",
+      "file": "openai_humaneval/test-00000-of-00001.parquet",
+      "revision": "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544",
+      "bytes": 83920
+    }
+  },
+  "cleanup": {
+    "weights_shards_deleted": 4,
+    "weight_bytes_deleted": 31413626576,
+    "temporary_swap_removed": true
+  },
+  "full_summary": "results/raw/phase1_moe_locality_deepseek-ai_DeepSeek-V2-Lite_cloud_20261202T180820Z.json",
+  "comparisons": {
+    "DeepSeek-V2-Lite": {
+      "source": "results/raw/phase1_moe_locality_deepseek-ai_DeepSeek-V2-Lite_cloud_20261202T180820Z.json",
+      "top_k": 6,
+      "zipf_s": 0.4504857320315565,
+      "norm_entropy": 0.9756047178343707,
+      "cache_rates": {
+        "cap10": {
+          "capacity_experts": 6,
+          "held_out_static": 0.13464564135950854,
+          "lru": 0.2959146092080662,
+          "lfu": 0.1981292463775374,
+          "opt": 0.48356015458066237
+        },
+        "cap20": {
+          "capacity_experts": 13,
+          "held_out_static": 0.2705417209201389,
+          "lru": 0.46144117045606303,
+          "lfu": 0.3572708521133814,
+          "opt": 0.6722401676014957
+        },
+        "cap30": {
+          "capacity_experts": 19,
+          "held_out_static": 0.38008861052684295,
+          "lru": 0.5685930822649573,
+          "lfu": 0.4685927170973558,
+          "opt": 0.7646090515658387
+        }
+      },
+      "next_layer_recall_at_k": {
+        "router": 0.8271332465277778,
+        "markov": 0.43324517144097224
+      },
+      "K4_R_dedup": 0.7062158829126602,
+      "K4_savings_vs_independent_reads": 0.29378411708733976,
+      "K4_temporal_locality_gain": 0.16176711891354711,
+      "gate1": {
+        "static_hot20_hit_rate": 0.2705417209201389,
+        "lru20_hit_rate": 0.46144117045606303,
+        "criterion_static_skew": "held-out static hot set @20% capacity >= 0.40 (2x uniform)",
+        "static_skew_pass": false,
+        "criterion_dynamic_locality": "LRU @20% capacity >= 0.40",
+        "dynamic_locality_pass": true,
+        "K4_savings_vs_independent_reads": 0.29378411708733976,
+        "K4_temporal_locality_gain": 0.16176711891354711,
+        "criterion_dedup": "K=4 savings >= 0.10 and beyond-chance locality gain > 0.05",
+        "dedup_pass": true,
+        "markov_d1_recall_at_k": 0.43324517144097224,
+        "freq_d1_recall_at_k": 0.13304823133680554,
+        "gate1_pass": true
+      }
+    },
+    "Gemma-4-26B-A4B": {
+      "source": "results/raw/phase1_moe_locality_gemma4-26b-a4b-q4km_chatcalib_20261127T021832Z.json",
+      "top_k": 8,
+      "zipf_s": 1.6209736234139844,
+      "norm_entropy": 0.8458236326842274,
+      "cache_rates": {
+        "cap10": {
+          "capacity_experts": 13,
+          "held_out_static": 0.19373753865559895,
+          "lru": 0.5590431213378906,
+          "lfu": 0.4432184855143229,
+          "opt": 0.7378519694010417
+        },
+        "cap20": {
+          "capacity_experts": 26,
+          "held_out_static": 0.3141972859700521,
+          "lru": 0.7760561625162761,
+          "lfu": 0.6635449727376302,
+          "opt": 0.8817349751790364
+        },
+        "cap30": {
+          "capacity_experts": 38,
+          "held_out_static": 0.40644429524739584,
+          "lru": 0.8665420532226562,
+          "lfu": 0.7884086608886719,
+          "opt": 0.9361256917317708
+        }
+      },
+      "next_layer_recall_at_k": {
+        "router": 0.6385721667059536,
+        "markov": 0.2999065004546067
+      },
+      "K4_R_dedup": 0.5966295878092448,
+      "K4_savings_vs_independent_reads": 0.4033704121907552,
+      "K4_temporal_locality_gain": 0.22211262354283534,
+      "gate1": {
+        "static_hot20_hit_rate": 0.3141972859700521,
+        "lru20_hit_rate": 0.7760561625162761,
+        "criterion_static_skew": "held-out static hot set @20% capacity >= 0.40 (2x uniform)",
+        "static_skew_pass": false,
+        "criterion_dynamic_locality": "LRU @20% capacity >= 0.40",
+        "dynamic_locality_pass": true,
+        "K4_savings_vs_independent_reads": 0.4033704121907552,
+        "K4_temporal_locality_gain": 0.22211262354283534,
+        "criterion_dedup": "K=4 savings >= 0.10 and beyond-chance locality gain > 0.05",
+        "dedup_pass": true,
+        "markov_d1_recall_at_k": 0.2999065004546067,
+        "freq_d1_recall_at_k": 0.12571005985654635,
+        "gate1_pass": true
+      }
+    },
+    "Granite-3.1-1B-A400M": {
+      "source": "results/raw/phase1_moe_locality_ibm-granite_granite-3.1-1b-a400m-base_granite_20261130T032434Z.json",
+      "top_k": 8,
+      "zipf_s": 0.7062008408139887,
+      "norm_entropy": 0.9449894147875817,
+      "cache_rates": {
+        "cap10": {
+          "capacity_experts": 3,
+          "held_out_static": 0.1961644490559896,
+          "lru": 0.17801729838053384,
+          "lfu": 0.21741761101616752,
+          "opt": 0.32661141289605033
+        },
+        "cap20": {
+          "capacity_experts": 6,
+          "held_out_static": 0.32565561930338544,
+          "lru": 0.3551495869954427,
+          "lfu": 0.37127918667263454,
+          "opt": 0.5520076751708984
+        },
+        "cap30": {
+          "capacity_experts": 10,
+          "held_out_static": 0.48016781277126735,
+          "lru": 0.546976301405165,
+          "lfu": 0.5383288065592448,
+          "opt": 0.7295089297824435
+        }
+      },
+      "next_layer_recall_at_k": {
+        "router": 0.8884991631991621,
+        "markov": 0.6189705669016078
+      },
+      "K4_R_dedup": 0.5400530497233073,
+      "K4_savings_vs_independent_reads": 0.45994695027669275,
+      "K4_temporal_locality_gain": 0.11557733599081099,
+      "gate1": {
+        "static_hot20_hit_rate": 0.32565561930338544,
+        "lru20_hit_rate": 0.3551495869954427,
+        "criterion_static_skew": "held-out static hot set @20% capacity >= 0.40 (2x uniform)",
+        "static_skew_pass": false,
+        "criterion_dynamic_locality": "LRU @20% capacity >= 0.40",
+        "dynamic_locality_pass": false,
+        "K4_savings_vs_independent_reads": 0.45994695027669275,
+        "K4_temporal_locality_gain": 0.11557733599081099,
+        "criterion_dedup": "K=4 savings >= 0.10 and beyond-chance locality gain > 0.05",
+        "dedup_pass": true,
+        "markov_d1_recall_at_k": 0.6189705669016078,
+        "freq_d1_recall_at_k": 0.4085695570793705,
+        "gate1_pass": false
+      }
+    },
+    "Qwen1.5-MoE-A2.7B": {
+      "source": "results/raw/phase1_moe_locality_Qwen_Qwen1.5-MoE-A2.7B_20261130T163644Z.json",
+      "top_k": 4,
+      "zipf_s": 0.21885445005202908,
+      "norm_entropy": 0.9943599987633576,
+      "cache_rates": {
+        "cap10": {
+          "capacity_experts": 6,
+          "held_out_static": 0.1171451144748264,
+          "lru": 0.21669726901584202,
+          "lfu": 0.1449712117513021,
+          "opt": 0.4380692376030816
+        },
+        "cap20": {
+          "capacity_experts": 12,
+          "held_out_static": 0.2213066948784722,
+          "lru": 0.3490164015028212,
+          "lfu": 0.2652049594455295,
+          "opt": 0.6021495395236545
+        },
+        "cap30": {
+          "capacity_experts": 18,
+          "held_out_static": 0.32798343234592015,
+          "lru": 0.45716942681206596,
+          "lfu": 0.37577862209743923,
+          "opt": 0.7084397210015191
+        }
+      },
+      "next_layer_recall_at_k": {
+        "router": 0.7626409115998641,
+        "markov": 0.39953967108242755
+      },
+      "K4_R_dedup": 0.816261715359158,
+      "K4_savings_vs_independent_reads": 0.18373828464084196,
+      "K4_temporal_locality_gain": 0.09324850394741524,
+      "gate1": {
+        "static_hot20_hit_rate": 0.2213066948784722,
+        "lru20_hit_rate": 0.3490164015028212,
+        "criterion_static_skew": "held-out static hot set @20% capacity >= 0.40 (2x uniform)",
+        "static_skew_pass": false,
+        "criterion_dynamic_locality": "LRU @20% capacity >= 0.40",
+        "dynamic_locality_pass": false,
+        "K4_savings_vs_independent_reads": 0.18373828464084196,
+        "K4_temporal_locality_gain": 0.09324850394741524,
+        "criterion_dedup": "K=4 savings >= 0.10 and beyond-chance locality gain > 0.05",
+        "dedup_pass": true,
+        "markov_d1_recall_at_k": 0.39953967108242755,
+        "freq_d1_recall_at_k": 0.07970660665760869,
+        "gate1_pass": false
+      }
+    }
+  },
+  "not_available": [
+    "Stage-1 gate, staging, spec commands",
+    "C/k LRU lift",
+    "prefetch-width frontier"
+  ]
+}
