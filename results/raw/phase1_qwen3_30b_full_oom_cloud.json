@@ -1,0 +1,321 @@
+{
+  "tag": "cloud",
+  "git": {
+    "commit": "2d1096e2f5bb2c965b5244faecf781100d596335",
+    "branch": "devin/qwen3-30b",
+    "dirty": false
+  },
+  "post_run_git_commit": "2d1096e2f5bb2c965b5244faecf781100d596335",
+  "command": "python -I profiling/profile_moe_locality.py --model Qwen/Qwen3-30B-A3B --tag cloud",
+  "exit_code": 137,
+  "signal": 9,
+  "peak_rss_kib": 31855692,
+  "wall_s": 236.51,
+  "system_swap_total_kib": 41943036,
+  "system_swap_used_before_kib": 826016,
+  "system_swap_used_after_kib": 39752400,
+  "swappiness": 1,
+  "sample_interval_s": 5,
+  "sampled_peak_swap_kib": {
+    "system_swap_used_kib": 41943028,
+    "process_swap_kib": 41130424
+  },
+  "batch_completion_snapshots": [],
+  "created_utc": "2026-12-02T18:30:43.912170+00:00",
+  "status": "stopped: Linux global out-of-memory kill",
+  "model": {
+    "name": "Qwen/Qwen3-30B-A3B",
+    "revision": "ad44e777bcd18fa416d9da3bd8f70d33ebb85d39",
+    "arch": "qwen3_moe",
+    "shape": {
+      "hidden_size": 2048,
+      "expert_intermediate_size": 768,
+      "num_experts": 128,
+      "top_k": 8,
+      "moe_layers": 48,
+      "num_hidden_layers": 48,
+      "k_over_E": 0.0625,
+      "vocab_size": 151936
+    }
+  },
+  "full_trace_written": false,
+  "full_completed_batches": 0,
+  "full_requested_batches": 5,
+  "kernel_oom": {
+    "event_utc": "2026-12-02T18:29:28,144727+00:00",
+    "killed_pid": 40987,
+    "anonymous_rss_kib": 31760520,
+    "file_rss_kib": 2880,
+    "shared_rss_kib": 0
+  },
+  "last_live_sample": {
+    "elapsed_s": 235.18,
+    "system_swap_used_kib": 41942784,
+    "VmHWM": 31855692,
+    "VmRSS": 31750316,
+    "RssAnon": 31746576,
+    "RssFile": 3740,
+    "RssShmem": 0,
+    "VmSwap": 41130424
+  },
+  "cloud_memory_gib": {
+    "configured_swap": 39.999996185302734,
+    "full_peak_rss": 30.379955291748047,
+    "full_sampled_peak_system_swap": 39.9999885559082,
+    "full_sampled_peak_process_swap": 39.22502899169922,
+    "smoke_peak_rss": 30.388484954833984,
+    "smoke_sampled_peak_system_swap": 4.231353759765625,
+    "smoke_sampled_peak_process_swap": 3.3616485595703125
+  },
+  "memory_measurements": "GNU time -v peak RSS and periodic /proc swap samples; machine-dependent",
+  "capacity_plan": {
+    "tag": "cloud",
+    "free_with_swap_before_download_bytes": 73751478272,
+    "expected_weights_bytes": 61066575648,
+    "expected_free_after_weights_bytes": 12684902624,
+    "configured_swap_bytes": 42949668864,
+    "estimated_model_revision": "ad44e777bcd18fa416d9da3bd8f70d33ebb85d39",
+    "free_disk_before_cleanup_bytes": 12646027264,
+    "free_disk_before_cleanup_gib": 11.777530670166016
+  },
+  "datasets": {
+    "wikitext2": {
+      "repo_id": "Salesforce/wikitext",
+      "file": "wikitext-2-raw-v1/test-00000-of-00001.parquet",
+      "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+      "bytes": 732610
+    },
+    "wikitext2_train": {
+      "repo_id": "Salesforce/wikitext",
+      "file": "wikitext-2-raw-v1/train-00000-of-00001.parquet",
+      "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+      "bytes": 6357543
+    },
+    "gsm8k": {
+      "repo_id": "openai/gsm8k",
+      "file": "main/test-00000-of-00001.parquet",
+      "revision": "740312add88f781978c0658806c59bc2815b9866",
+      "bytes": 419088
+    },
+    "humaneval": {
+      "repo_id": "openai/openai_humaneval",
+      "file": "openai_humaneval/test-00000-of-00001.parquet",
+      "revision": "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544",
+      "bytes": 83920
+    }
+  },
+  "weight_download": {
+    "repo_id": "Qwen/Qwen3-30B-A3B",
+    "revision": "ad44e777bcd18fa416d9da3bd8f70d33ebb85d39",
+    "complete": true,
+    "bytes_total": 61084157680,
+    "bytes_on_disk": 61084157680,
+    "bytes_this_run": 61084157680,
+    "seconds": 380.7
+  },
+  "cleanup": {
+    "shards_deleted": 16,
+    "weight_bytes_deleted": 61066575648,
+    "temporary_swap_disabled_and_removed": true
+  },
+  "comparisons": {
+    "Qwen3-30B-A3B": {
+      "source": "results/raw/phase1_moe_locality_Qwen_Qwen3-30B-A3B_cloud_20261202T182530Z.json",
+      "cohort": "smoke only",
+      "top_k": 8,
+      "zipf_s": 1.0458176026162873,
+      "norm_entropy": 0.9178407733304527,
+      "cache_rates": {
+        "cap10": {
+          "held_out_static": 0.19302198621961805,
+          "capacity_experts": 13,
+          "lru": 0.5463638305664062,
+          "lfu": 0.31357065836588544,
+          "opt": 0.7140935262044271
+        },
+        "cap20": {
+          "held_out_static": 0.3050028483072917,
+          "capacity_experts": 26,
+          "lru": 0.7255842420789931,
+          "lfu": 0.4935557047526042,
+          "opt": 0.8516303168402778
+        },
+        "cap30": {
+          "held_out_static": 0.4073774549696181,
+          "capacity_experts": 38,
+          "lru": 0.8201633029513888,
+          "lfu": 0.6223110622829862,
+          "opt": 0.9122433132595487
+        }
+      },
+      "router_recall": 0.8621341353612588,
+      "markov_recall": 0.30261057319370566,
+      "K4_R_dedup": 0.6053144666883681,
+      "K4_savings_vs_independent_reads": 0.3946855333116319,
+      "gate1": true
+    },
+    "Gemma-4": {
+      "source": "results/raw/phase1_moe_locality_gemma4-26b-a4b-q4km_chatcalib_20261127T021832Z.json",
+      "cohort": "historical full",
+      "top_k": 8,
+      "zipf_s": 1.6209736234139844,
+      "norm_entropy": 0.8458236326842274,
+      "cache_rates": {
+        "cap10": {
+          "held_out_static": 0.19373753865559895,
+          "capacity_experts": 13,
+          "lru": 0.5590431213378906,
+          "lfu": 0.4432184855143229,
+          "opt": 0.7378519694010417
+        },
+        "cap20": {
+          "held_out_static": 0.3141972859700521,
+          "capacity_experts": 26,
+          "lru": 0.7760561625162761,
+          "lfu": 0.6635449727376302,
+          "opt": 0.8817349751790364
+        },
+        "cap30": {
+          "held_out_static": 0.40644429524739584,
+          "capacity_experts": 38,
+          "lru": 0.8665420532226562,
+          "lfu": 0.7884086608886719,
+          "opt": 0.9361256917317708
+        }
+      },
+      "router_recall": 0.6385721667059536,
+      "markov_recall": 0.2999065004546067,
+      "K4_R_dedup": 0.5966295878092448,
+      "K4_savings_vs_independent_reads": 0.4033704121907552,
+      "gate1": true
+    },
+    "Granite": {
+      "source": "results/raw/phase1_moe_locality_ibm-granite_granite-3.1-1b-a400m-base_granite_20261130T032434Z.json",
+      "cohort": "historical full",
+      "top_k": 8,
+      "zipf_s": 0.7062008408139887,
+      "norm_entropy": 0.9449894147875817,
+      "cache_rates": {
+        "cap10": {
+          "held_out_static": 0.1961644490559896,
+          "capacity_experts": 3,
+          "lru": 0.17801729838053384,
+          "lfu": 0.21741761101616752,
+          "opt": 0.32661141289605033
+        },
+        "cap20": {
+          "held_out_static": 0.32565561930338544,
+          "capacity_experts": 6,
+          "lru": 0.3551495869954427,
+          "lfu": 0.37127918667263454,
+          "opt": 0.5520076751708984
+        },
+        "cap30": {
+          "held_out_static": 0.48016781277126735,
+          "capacity_experts": 10,
+          "lru": 0.546976301405165,
+          "lfu": 0.5383288065592448,
+          "opt": 0.7295089297824435
+        }
+      },
+      "router_recall": 0.8884991631991621,
+      "markov_recall": 0.6189705669016078,
+      "K4_R_dedup": 0.5400530497233073,
+      "K4_savings_vs_independent_reads": 0.45994695027669275,
+      "gate1": false
+    },
+    "Qwen1.5-MoE": {
+      "source": "results/raw/phase1_moe_locality_Qwen_Qwen1.5-MoE-A2.7B_20261130T163644Z.json",
+      "cohort": "historical full",
+      "top_k": 4,
+      "zipf_s": 0.21885445005202908,
+      "norm_entropy": 0.9943599987633576,
+      "cache_rates": {
+        "cap10": {
+          "held_out_static": 0.1171451144748264,
+          "capacity_experts": 6,
+          "lru": 0.21669726901584202,
+          "lfu": 0.1449712117513021,
+          "opt": 0.4380692376030816
+        },
+        "cap20": {
+          "held_out_static": 0.2213066948784722,
+          "capacity_experts": 12,
+          "lru": 0.3490164015028212,
+          "lfu": 0.2652049594455295,
+          "opt": 0.6021495395236545
+        },
+        "cap30": {
+          "held_out_static": 0.32798343234592015,
+          "capacity_experts": 18,
+          "lru": 0.45716942681206596,
+          "lfu": 0.37577862209743923,
+          "opt": 0.7084397210015191
+        }
+      },
+      "router_recall": 0.7626409115998641,
+      "markov_recall": 0.39953967108242755,
+      "K4_R_dedup": 0.816261715359158,
+      "K4_savings_vs_independent_reads": 0.18373828464084196,
+      "gate1": false
+    },
+    "DeepSeek-V2-Lite": {
+      "source": {
+        "commit": "865292b6ad83bb537381d4d34c853ec4ae528a40",
+        "path": "results/raw/phase1_moe_locality_deepseek-ai_DeepSeek-V2-Lite_cloud_20261202T180820Z.json"
+      },
+      "cohort": "T1 full",
+      "top_k": 6,
+      "zipf_s": 0.4504857320315565,
+      "norm_entropy": 0.9756047178343707,
+      "cache_rates": {
+        "cap10": {
+          "held_out_static": 0.13464564135950854,
+          "capacity_experts": 6,
+          "lru": 0.2959146092080662,
+          "lfu": 0.1981292463775374,
+          "opt": 0.48356015458066237
+        },
+        "cap20": {
+          "held_out_static": 0.2705417209201389,
+          "capacity_experts": 13,
+          "lru": 0.46144117045606303,
+          "lfu": 0.3572708521133814,
+          "opt": 0.6722401676014957
+        },
+        "cap30": {
+          "held_out_static": 0.38008861052684295,
+          "capacity_experts": 19,
+          "lru": 0.5685930822649573,
+          "lfu": 0.4685927170973558,
+          "opt": 0.7646090515658387
+        }
+      },
+      "router_recall": 0.8271332465277778,
+      "markov_recall": 0.43324517144097224,
+      "K4_R_dedup": 0.7062158829126602,
+      "K4_savings_vs_independent_reads": 0.29378411708733976,
+      "gate1": true
+    }
+  },
+  "not_available": [
+    "full trace",
+    "Stage-1 gate, staging, spec commands",
+    "C/k LRU lift",
+    "prefetch-width frontier"
+  ],
+  "smoke_summary": "results/raw/phase1_moe_locality_Qwen_Qwen3-30B-A3B_cloud_20261202T182530Z.json",
+  "smoke_collection": {
+    "tokens": 5120,
+    "wall_s": 174.46254661100102,
+    "tokens_per_s": 29.34727309361166,
+    "weight_load_s": 55.43759586901433,
+    "layer_compute_s": 110.47480626597826,
+    "lookahead_s": 7.417300237000745,
+    "safetensors_bytes_read": 61089607680,
+    "threads": 8,
+    "batch_seqs": 16,
+    "seq_len": 512,
+    "router_reconstruction_agreement": 1.0
+  }
+}
