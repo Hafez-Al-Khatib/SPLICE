@@ -1,0 +1,63 @@
+{
+  "tag": "cloud",
+  "created_utc": "2026-12-02T17:47:29.101804+00:00",
+  "git": {
+    "commit": "7e455dc1110782cf9675108229221f6ad55b33ec",
+    "branch": "devin/deepseek-v2-lite",
+    "dirty": false,
+    "source_sha256": {
+      "profiling/profile_moe_locality.py": "051623a02ec9d7308f1f1ddbe6b99c3755f2a84f4736d97a35fc0c0fd9f9feee",
+      "profiling/moe_trace.py": "b9694e0007098949f09d90a38369141fc621f4b17947e7dd2099f3c62c1607ad",
+      "profiling/moe_analysis.py": "e3072bff26017e9431068ab2b3d9aef9dd19f99089f55e5bc59783c67008e78a"
+    }
+  },
+  "model": {
+    "name": "deepseek-ai/DeepSeek-V2-Lite",
+    "revision": "604d5664dddd88a0433dbae533b7fe9472482de0",
+    "arch": "deepseek_v2",
+    "shape": {
+      "hidden_size": 2048,
+      "expert_intermediate_size": 1408,
+      "num_experts": 64,
+      "top_k": 6,
+      "moe_layers": 26,
+      "num_hidden_layers": 27,
+      "k_over_E": 0.09375,
+      "vocab_size": 102400,
+      "n_shared_experts": 2
+    }
+  },
+  "status": "stopped: Linux global out-of-memory kill",
+  "command": "python -I profiling/profile_moe_locality.py --model deepseek-ai/DeepSeek-V2-Lite --tag cloud",
+  "signal": 9,
+  "shell_exit_code": 137,
+  "completed_batches": 1,
+  "requested_batches": 5,
+  "completed_tokens": 8192,
+  "full_trace_written": false,
+  "peak_rss_bytes": 31998357504,
+  "peak_rss_gib": 29.800792694091797,
+  "smoke_peak_rss_bytes": 31299784704,
+  "smoke_peak_rss_gib": 29.150196075439453,
+  "memory_measurement": "GNU time -v maximum resident set size; machine-dependent",
+  "kernel_oom_rss_kib": {
+    "anonymous": 31245920,
+    "file_backed": 2476,
+    "shared": 0
+  },
+  "downloaded": {
+    "repo_id": "deepseek-ai/DeepSeek-V2-Lite",
+    "revision": "604d5664dddd88a0433dbae533b7fe9472482de0",
+    "complete": true,
+    "bytes_total": 31418716933,
+    "bytes_on_disk": 31418716933,
+    "bytes_this_run": 31418716933,
+    "seconds": 165.2
+  },
+  "weights_cleanup": {
+    "shards_deleted": 4,
+    "bytes_deleted": 31413626576,
+    "remaining_shards": 0
+  },
+  "smoke_summary": "phase1_moe_locality_deepseek-ai_DeepSeek-V2-Lite_cloud_20261202T174212Z.json"
+}
