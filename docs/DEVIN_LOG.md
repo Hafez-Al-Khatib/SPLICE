@@ -19,3 +19,5 @@ python -I profiling/profile_moe_locality.py --dry-run --tag cloud
 ## 2026-12-02 — T4: GitHub Actions build and test workflow
 
 The Linux job installs the pinned Python requirements with the CPU-only torch wheel, caches pip downloads, runs the profiling tests and synthetic smoke check, and builds the C++ benchmarks with GCC and liburing. The Windows job builds the benchmarks with MSVC, without a Level Zero SDK. Neither job runs a hardware benchmark. The workflow records the exact commands and runs on pull requests and pushes to `main` or `devin/**`.
+
+Verification on the workflow commit is recorded in `results/raw/ci_verification_cloud.json`. All declared Linux benchmark targets built in an Ubuntu 24.04 container. The older Ubuntu 22.04 VM package lacks the `io_uring_sqe_set_data64` and `io_uring_cqe_get_data64` helpers in the unchanged runtime header. GitHub showed no Actions run for the workflow-only push, and dispatch could not find the workflow on the default branch; the hosted Linux and MSVC jobs were not verified.
