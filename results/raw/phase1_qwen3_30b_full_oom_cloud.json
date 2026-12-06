@@ -120,7 +120,7 @@
   },
   "comparisons": {
     "Qwen3-30B-A3B": {
-      "source": "results/raw/phase1_moe_locality_Qwen_Qwen3-30B-A3B_cloud_20261202T182530Z.json",
+      "source": "Qwen3 smoke run documented in docs/DEVIN_LOG.md",
       "cohort": "smoke only",
       "top_k": 8,
       "zipf_s": 1.0458176026162873,
@@ -304,7 +304,7 @@
     "C/k LRU lift",
     "prefetch-width frontier"
   ],
-  "smoke_summary": "results/raw/phase1_moe_locality_Qwen_Qwen3-30B-A3B_cloud_20261202T182530Z.json",
+  "smoke_summary": "Smoke metrics retained in docs/DEVIN_LOG.md",
   "smoke_collection": {
     "tokens": 5120,
     "wall_s": 174.46254661100102,

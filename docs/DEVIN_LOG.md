@@ -39,7 +39,7 @@ sudo -n swapoff /var/lib/splice-swapfile
 sudo -n rm -- /var/lib/splice-swapfile
 ```
 
-Artifacts: `results/raw/phase1_moe_locality_Qwen_Qwen3-30B-A3B_cloud_20261202T182530Z.json` (smoke) and `results/raw/phase1_qwen3_30b_full_oom_cloud.json` (default-run stop, memory measurements, and reference metrics).
+The smoke JSON was removed from `results/raw/` so `io_budget_model.py` sees only the full run for Qwen3-30B-A3B. The smoke metrics are recorded above; the default-run stop, memory measurements, and reference metrics remain at `results/raw/phase1_qwen3_30b_full_oom_cloud.json`.
 
 ## 2026-12-04 — T2: Qwen3-30B-A3B default profile on a RunPod CPU pod
 
