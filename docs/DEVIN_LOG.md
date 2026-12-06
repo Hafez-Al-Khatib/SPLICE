@@ -36,7 +36,7 @@ export SPLICE_RUN_DIR="$SCRATCH/run" HF_HUB_OFFLINE=1
 /usr/bin/time -v -o "$SCRATCH/full.time" python -I profiling/profile_moe_locality.py --model deepseek-ai/DeepSeek-V2-Lite --tag cloud
 ```
 
-Artifacts: `results/raw/phase1_moe_locality_deepseek-ai_DeepSeek-V2-Lite_cloud_20261202T174212Z.json` (smoke) and `results/raw/phase1_deepseek_v2_lite_full_oom_cloud.json` (stop record).
+The smoke JSON was removed from `results/raw/` so `io_budget_model.py` sees only the full run for DeepSeek-V2-Lite. The smoke metrics are recorded above; the default-run stop record remains at `results/raw/phase1_deepseek_v2_lite_full_oom_cloud.json`.
 
 ### Follow-up: default full run with temporary VM swap
 
