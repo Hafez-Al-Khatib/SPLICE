@@ -237,3 +237,11 @@ python -I profiling/stage1_analysis.py spec "$TRACE" --draft "$DRAFT" --rejected
 ```
 
 The new profile and draft-confidence JSONs, NPZs and corpora remain scratch-only. No existing results were changed. The FP32 profile peaked at 8,977,428 KiB and rejected routing at 12,648,340 KiB (GNU `time -v`, cloud VM telemetry, no swap). Downloaded Qwen weights were removed after Experiment A. Experiment B and Priority 3 were not started.
+
+## Experiment B — Qwen3-30B-A3B: stopped at time preflight
+
+The existing fixed-tracer FP32 smoke run (clean commit `afd1339`) traced 5,120 tokens without swap. It measured 14,458,912 KiB peak RSS (13.79 GiB), 155.1 s collection, and 51.0 s loading about 61.1 GB of logical checkpoint tensors. This is cloud VM telemetry, not a full-batch peak or SPLICE laptop data.
+
+The existing rejected-routing runner makes one packed target forward per evaluation sequence with rejections (up to 48 here) and 64 separate brute-force forwards. Every forward materializes and releases each layer. At the smoke's weight-load rate, 112 forwards imply about 6.84 TB of logical tensor loads and 95 minutes of weight loading alone; logical bytes are not physical SSD traffic. The BF16 checkpoint on disk is larger than the VM's 31 GiB RAM, so the full checkpoint cannot stay in the page cache. Extrapolating the five-batch profile from the smoke adds roughly 18 minutes of collection before routing compute, draft runs, or Stage-1 analysis. As a cross-check, Experiment A's smaller Qwen1.5 checkpoint took about 42 minutes between first and last routed sequence after removing the suspension gap. These projections put the total runtime at roughly two hours or more on this VM; they are not Experiment B measurements.
+
+Stopped before downloading weights or starting the run. No swap was added, no new full Qwen3 trace was generated, and no alpha, validation, Gate-1 lift, staging frontier, or measured speculation results are claimed. The existing Qwen3 smoke NPZ remains in scratch; it is not a substitute for the requested full trace. To resume on this VM, first batch the independent validation prefixes and groups of packed sequences to amortize layer loads, then measure a representative batch and confirm memory and agreement before proceeding.
