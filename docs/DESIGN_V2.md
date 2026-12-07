@@ -20,6 +20,9 @@ This revises the SPLICE design using everything measured up to 30 Nov 2026: the 
 - **Gate 1 in units of k:** LRU lift at C = 2k is 0.58 (Gemma), 0.51 (Granite), 0.15 (Qwen).
 - **First-touch:** a fresh USM buffer costs ~1.8× on first GPU read (n = 30); arenas must be allocated once.
 
+### O7 update (2026-12-07, symmetric-INT4 NPU re-run; `docs/ANTIGRAVITY_LOG.md` §4)
+- **NPU drafting settled (fails `≤ 30 ms/tok` bar on 13-TOPS Arrow Lake NPU):** Re-exporting `Qwen/Qwen2.5-0.5B` as valid `int4_sym` sped up the NPU **3.1×–4.3×** (`396.8 ms/tok` → **`129.3–129.8 ms/tok` / `7.7 tok/s`** coherent at `group_size=128`; `88.9–91.7 ms/tok` / `10.8–11.2 tok/s` at channel-wise `group_size=-1`, which collapses `0.5B` output quality on NPU/CPU/GPU). Coherent NPU decode remains **13.3× slower than CPU (`9.71 ms/tok`, `99.8 tok/s`)** and **8.5× slower than iGPU (`15.22 ms/tok`, `66.4 tok/s`)**, while NPU+iGPU concurrency stays interference-free (`0.98–1.05` retention). Per §4 C5, the 13-TOPS NPU is **dropped from the critical path**; Phase 3 drafts on the **CPU** (recording DRAM contention).
+
 ---
 
 ## 1. Review of Antigravity's findings
@@ -186,7 +189,7 @@ Break-even points: bytes α* = 0.93 (Gemma, Qwen) and 0.69 (Granite); I/O time �
 
 ## 7. What can be fixed, ranked by value per effort
 
-1. **Re-run H2 with a symmetric-INT4 NPU export** (`optimum-cli export openvino --weight-format int4 --sym --ratio 1.0 --group-size 128`, or `-1`) plus the matching draft for the Qwen target. This decides C5 and the fate of invariant 3. *Antigravity task; needs its `.venv`.*
+1. **Done 2026-12-07 (`ANTIGRAVITY_LOG.md` §4; NPU fails `≤ 30 ms/tok`, dropped from critical path).** **Re-run H2 with a symmetric-INT4 NPU export** (`Qwen/Qwen2.5-0.5B`, `--weight-format int4 --sym --ratio 1.0 --group-size 128` and `-1`). Coherent `g128`: NPU `129.3–129.8 ms/tok` (`7.7 tok/s`) vs CPU `9.71 ms/tok` (`99.8 tok/s`), iGPU `15.22 ms/tok` (`66.4 tok/s`). C5 selects the CPU drafter.
 2. **Done 2026-12-01 (`spec_sim.py`).** **Make `spec_batch_cache_sim` acceptance-aware:** feed it the measured per-window accepted runs from `acceptance_stats` (already computed when `--draft-model` is given) and report bytes, rounds and time per *accepted* token. *Ours, in profiling/.*
 3. **Done 2026-12-01: the ring fails; prefetch width is the knob.** **Simulate the staging ring and the τ admission threshold** in `simulate_cache`. Target: router-lookahead demand-miss reduction (−38%) with total traffic ≤ LRU's.
 4. **Done 2026-12-01: no gain over confidence stopping.** **Simulate causal window truncation** on the traces (needs draft confidence per position; the draft run gives it).

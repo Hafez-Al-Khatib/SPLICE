@@ -148,6 +148,14 @@ python -I benchmarks/run_benchmarks.py --sycl-json <run_dir>/sycl_probe.json
 .venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py
 .venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py --devices NPU --tokens 64 --burst-trials 4 --npu-max-prompt 128 --npu-min-resp 64 --npu-turbo --tag npu_shortctx_turbo
 
+# O7 (2026-12-07) — Symmetric-INT4 export of cached Qwen/Qwen2.5-0.5B + NPU/iGPU/CPU & concurrency re-run
+python benchmarks/npu/export_sym_int4.py --group-size 128 --out-dir <run_dir>/ov_models/qwen2.5-0.5b-int4-sym-g128
+python benchmarks/npu/export_sym_int4.py --group-size -1  --out-dir <run_dir>/ov_models/qwen2.5-0.5b-int4-sym-cw
+.venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py --model-dir <run_dir>/ov_models/qwen2.5-0.5b-int4-sym-g128 --tag qwen25_05b_int4_sym_g128
+.venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py --model-dir <run_dir>/ov_models/qwen2.5-0.5b-int4-sym-g128 --devices NPU --npu-turbo --tag qwen25_05b_int4_sym_g128_turbo
+.venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py --model-dir <run_dir>/ov_models/qwen2.5-0.5b-int4-sym-cw --tag qwen25_05b_int4_sym_cw
+.venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py --model-dir <run_dir>/ov_models/qwen2.5-0.5b-int4-sym-cw --devices NPU --npu-turbo --tag qwen25_05b_int4_sym_cw_turbo
+
 # H3 — Linux io_uring verification; the script takes no arguments and detects WSL2 vs bare metal itself.
 # Output: phase2_linux_iouring_functional_{wsl2,linux_native}_*.json. WSL2 files are functional only and are skipped by
 # the paper scripts; plot a bare-metal file with: python -I paper/scripts/plot_phase2.py <linux_native json>.

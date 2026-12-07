@@ -149,3 +149,34 @@ Web-verified all **23 cited systems** in `docs/PAPER_OUTLINE.md` / `docs/ARCHITE
 2. **Lead with a true `>32 GB` memory-overflow MoE (`60–120 GB`)** alongside capped-VRAM (`4/8/12/16 GB`) Gemma-4-26B / Qwen1.5-MoE evaluations so SPLICE solves genuine out-of-RAM spilling rather than a 18 GB model on 32 GB RAM.
 3. **Move router GEMV to iGPU** and validate real `IQ3_XXS` / imatrix `IQ2` precision end-to-end on **GSM8K EM** and **HumanEval pass@1** (addressing Erratum E7 perplexity vs task-accuracy).
 4. **Required reviewer baselines & energy telemetry:** Compare directly against `llama.cpp` SYCL/Vulkan (`--n-cpu-moe`), **HOBBIT**, **FlashMoE** (`2601.17063`), and **KTransformers**, and log **Watts / J-per-token** alongside throughput and p99 latency.
+
+---
+
+## 4. 2026-12-07 — O7 Symmetric-INT4 NPU Re-Run (`Qwen/Qwen2.5-0.5B`) & Final C5 Verdict
+
+**Motivation (`DESIGN_V2.md` §1 A1 & §7 item 1):** The 2026-11-30 H2 NPU run (`396.78 ms/tok`, `2.48 tok/s`) used `OpenVINO/Qwen2.5-Coder-0.5B-Instruct-int4-ov`, which was exported as `int4_asym` (`group_size=128`). Because OpenVINO’s Intel NPU plugin requires symmetric INT4, O7 re-exported our exact target-matched Qwen1.5-MoE drafter (**`Qwen/Qwen2.5-0.5B`** @ `060db6499f32`) locally using `benchmarks/npu/export_sym_int4.py` (`optimum-cli export openvino --weight-format int4 --sym --ratio 1.0`, `optimum-intel 1.27.0`, `nncf 3.5.0`, `openvino 2026.5.0`) in two formats and verified `<rt_info><nncf><weight_compression>` in `openvino_model.xml` (`mode="int4_sym"`, `168/168` ratio-defining layers `int4_sym`; tied `embed_tokens`/`lm_head` `1/170` layer = `28%` params in `int8_asym` backup mode).
+
+All four runs used the identical committed `benchmarks/npu/bench_npu_draft.py` @ `d6e2824` (`source_sha256` identical across all four JSONs; `dirty: true` on the 2nd–4th runs solely due to the preceding untracked O7 JSONs in `results/raw/`).
+
+### Measured Latency, Throughput & Coherence (`Qwen/Qwen2.5-0.5B`, 4 prompts × 256 tok)
+
+| Export & Device | Cold / Warm Load (s) | TTFT p50 (ms) | ITL p50 (ms) | ITL p99 (ms) | Steady Decode (tok/s) | K=4 Draft Step Est (`4 × ITL_p50`) | Output Coherence (Prompt 0) | Artifact |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| Prior `int4_asym` g128 — **NPU** (`Qwen2.5-Coder-0.5B`) | 8.55 / 3.02 | 594.45 | 396.78 | 401.99 | 2.481 | 1587.1 ms | n/a | `phase0_npu_draft_20261130T120606Z.json` |
+| **`int4_sym` g128** (`347.2 MB`) — **NPU** | 21.30 / 3.31 | 368.02 | **129.76** | 136.82 | **7.70** (3.1× asym) | **519.0 ms** | **Coherent** (bit-exact match to CPU: `def fibonacci(n): ...`) | `phase0_npu_draft_qwen25_05b_int4_sym_g128_20261207T015434Z.json` |
+| **`int4_sym` g128 + `NPU_TURBO`** — **NPU** | 22.21 / 3.34 | 364.62 | **129.31** | 133.95 | **7.73** | **517.2 ms** | Coherent | `phase0_npu_draft_qwen25_05b_int4_sym_g128_turbo_20261207T015727Z.json` |
+| **`int4_sym` g128** — **iGPU (`Arc 140T`)** | 13.81 / 1.50 | 65.2 | **15.22** | 24.84 | **66.40** (8.6× NPU) | **60.9 ms** | Coherent Python | `phase0_npu_draft_qwen25_05b_int4_sym_g128_20261207T015434Z.json` |
+| **`int4_sym` g128** — **CPU (`Ultra 9 285H`)** | 4.24 / 4.06 | 57.8 | **9.71** | 15.28 | **99.84** (13.0× NPU) | **38.8 ms** | Coherent (`def fibonacci(n): ...`) | `phase0_npu_draft_qwen25_05b_int4_sym_g128_20261207T015434Z.json` |
+| **`int4_sym` cw (`group_size=-1`, `342.1 MB`)** — **NPU** | 36.74 / 3.83 | 269.37 | **91.73** | 121.41 | **10.75** (4.3× asym) | **366.9 ms** | **Degenerate** (`forme\nforme\n...` on NPU & CPU) | `phase0_npu_draft_qwen25_05b_int4_sym_cw_20261207T014432Z.json` |
+| **`int4_sym` cw + `NPU_TURBO`** — **NPU** | 22.76 / 3.22 | 257.86 | **88.90** | 94.11 | **11.20** | **355.6 ms** | Degenerate | `phase0_npu_draft_qwen25_05b_int4_sym_cw_turbo_20261207T014722Z.json` |
+| **`int4_sym` cw** — **iGPU / CPU** | 14.21 / 3.28 | 77.2 / 57.6 | 14.46 / 9.61 | 28.38 / 15.37 | 69.37 / 99.66 | 57.8 / 38.4 ms | Degenerate on both | `phase0_npu_draft_qwen25_05b_int4_sym_cw_20261207T014432Z.json` |
+
+### NPU + iGPU Concurrency (`int4_sym` g128, 3 reps × 256 tok)
+- **In-process:** Supported. NPU retention **`0.981`** (`7.55` vs `7.70 tok/s`, p99 ratio `0.998`); GPU retention **`1.048`** (`69.61` vs `66.40 tok/s`, p99 ratio `0.879`).
+- **Multi-process:** Supported. NPU retention **`1.003`** (`7.72` vs `7.70 tok/s`, p99 ratio `0.983`); GPU retention **`0.985`** (`65.38` vs `66.40 tok/s`, p99 ratio `0.924`).
+- Channel-wise `int4_sym` (`10.75 tok/s`) showed the same interference-free concurrency (`0.95–1.04` retention across both modes).
+
+### Decisive O7 Conclusion (Settles Design v2 C5 & Invariant 3)
+1. **The asymmetric-INT4 export penalty was real (3.1×–4.3×):** Proper `int4_sym` lifted the 13-TOPS Arrow Lake NPU from `2.48 tok/s` (`396.8 ms/tok`) to **`7.70–7.73 tok/s` (`129.3–129.8 ms/tok`)** with coherent `group_size=128` output and **`10.75–11.20 tok/s` (`88.9–91.7 ms/tok`)** with channel-wise `group_size=-1` (though channel-wise `group_size=-1` without AWQ/calibration collapses `0.5B` generation quality across all three devices).
+2. **Even with valid symmetric INT4, the 13-TOPS Arrow Lake NPU fails the O7 `≤ 30 ms/tok` drafter bar by 3.0×–4.3×:** Coherent `int4_sym` g128 (`129.3 ms/tok`) is **`13.3×` slower than CPU (`9.71 ms/tok`)** and **`8.5×` slower than iGPU (`15.22 ms/tok`)**; 3 draft tokens take `~388 ms`, far exceeding the `~92 ms` Gemma-4 I/O shadow.
+3. **Architectural decision:** Per `DESIGN_V2.md` §4 C5 and `07_OPEN_EXPERIMENTS_AND_ROADMAP.md` O7, **drop the 13-TOPS NPU from SPLICE’s critical-path drafter** on this testbed and place the drafter on the **CPU** (`~9.7 ms/tok`, recording LPDDR5X contention) or a tiny head, while publishing both the `3.1×–4.3×` export-format cliff and the interference-free NPU+iGPU concurrency (`0.98–1.05` retention) as concrete AI-PC characterization findings.

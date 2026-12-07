@@ -1,0 +1,300 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "phase0_npu_draft",
+ "created_utc": "2026-12-07T01:57:27+00:00",
+ "git": {
+  "commit": "d6e282420d955edab5bbb21184f2e320922070d7",
+  "branch": "main",
+  "dirty": true,
+  "source_sha256": {
+   "benchmarks/npu/bench_npu_draft.py": "11afb1884317e5ba4bad1fd96589d2627c7fbd3d22141381dfbada398e9d96dc",
+   "profiling/splice_common.py": "5c4f646653f00b772e5994a21450e5b9c58de3ab92ad092f873cfaeadd04ab12"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-10-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": null,
+  "system_vendor": null,
+  "ram_bytes": 0,
+  "os": null,
+  "os_build": null,
+  "cpu_cores": null,
+  "cpu_threads": null,
+  "ram_rated_mts": null,
+  "ram_configured_mts": null,
+  "gpus": [],
+  "npus": [],
+  "disks": [],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.11.6",
+  "python_impl": "CPython",
+  "numpy": "2.4.6",
+  "torch": null,
+  "transformers": null,
+  "safetensors": null,
+  "huggingface_hub": "2.5.0",
+  "openvino": "2026.5.0-23836-f36b4c17f38-releases/2026/5"
+ },
+ "command": "bench_npu_draft.py --model-dir ~\\AppData\\Local\\Temp\\splice_runs\\ov_models\\qwen2.5-0.5b-int4-sym-g128 --devices NPU --npu-turbo --tag qwen25_05b_int4_sym_g128_turbo",
+ "status": "ok",
+ "model": {
+  "repo_id": "Qwen/Qwen2.5-0.5B",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "bytes_on_disk": 347200096,
+  "weight_compression": {
+   "advanced_parameters": "{'statistics_path': None, 'lora_adapter_rank': 256, 'group_size_fallback_mode': 'error', 'min_adjusted_group_size': 32, 'awq_params': {'subset_size': 32, 'percent_to_apply': 0.002, 'alpha_min': 0.0, 'alpha_max': 1.0, 'steps': 100, 'prefer_data_aware_scaling': True}, 'scale_estimation_params': {'subset_size': 64, 'initial_steps': 5, 'scale_steps': 5, 'weight_penalty': -1.0}, 'gptq_params': {'damp_percent': 0.1, 'block_size': 128, 'subset_size': 128}, 'lora_correction_params': {'adapter_rank': 8, 'num_iterations': 3, 'apply_regularization': True, 'subset_size': 128, 'use_int8_adapters': True}, 'backend_params': {}, 'codebook': None, 'adaptive_codebook_params': {'value_type': 'f8e4m3', 'across_blocks': False, 'num_elements': 16}}",
+   "all_layers": "False",
+   "awq": "False",
+   "backup_mode": "int8_asym",
+   "compression_format": "dequantize",
+   "gptq": "False",
+   "group_size": "128",
+   "ignored_scope": "[]",
+   "lora_correction": "False",
+   "mode": "int4_sym",
+   "ratio": "1.0",
+   "scale_estimation": "False",
+   "scoped_configs": "[]",
+   "sensitivity_metric": "weight_quantization_error"
+  },
+  "local_dir": "~\\AppData\\Local\\Temp\\splice_runs\\ov_models\\qwen2.5-0.5b-int4-sym-g128"
+ },
+ "openvino_runtime": {
+  "openvino": "2026.5.0-23836-f36b4c17f38-releases/2026/5",
+  "openvino_genai": "2026.5.0.0-3636-2de7224b803",
+  "available_devices": [
+   "CPU",
+   "GPU",
+   "NPU"
+  ],
+  "devices": {
+   "CPU": {
+    "full_name": "Intel(R) Core(TM) Ultra 9 285H",
+    "versions": {
+     "CPU": {
+      "build": "2026.5.0-23836-f36b4c17f38-releases/2026/5",
+      "desc": "openvino_intel_cpu_plugin"
+     }
+    }
+   },
+   "GPU": {
+    "full_name": "Intel(R) Arc(TM) 140T GPU (16GB) (iGPU)",
+    "versions": {
+     "GPU": {
+      "build": "2026.5.0-23836-f36b4c17f38-releases/2026/5",
+      "desc": "Intel GPU plugin"
+     }
+    }
+   },
+   "NPU": {
+    "full_name": "Intel(R) AI Boost",
+    "versions": {
+     "NPU": {
+      "build": "2026.5.0-23836-f36b4c17f38-releases/2026/5",
+      "desc": "openvino_intel_npu_plugin"
+     }
+    }
+   }
+  }
+ },
+ "solo": {
+  "NPU": {
+   "device": "NPU",
+   "pipeline_config": {
+    "CACHE_DIR": "~\\AppData\\Local\\Temp\\splice_runs\\ov_cache\\shared_npu",
+    "MAX_PROMPT_LEN": 512,
+    "MIN_RESPONSE_LEN": 256,
+    "NPU_TURBO": "YES",
+    "PERFORMANCE_HINT": "LATENCY"
+   },
+   "cold_load_s": 22.21143230004236,
+   "warm_load_s": 3.337296799989417,
+   "tokens_per_prompt": 256,
+   "prompts_measured": 4,
+   "ttft_ms": {
+    "n": 4,
+    "mean": 364.40952500000003,
+    "p50": 364.6249,
+    "p95": 367.659145,
+    "p99": 368.014069,
+    "min": 360.2855,
+    "max": 368.1028
+   },
+   "itl_ms": {
+    "n": 752,
+    "mean": 129.38402739361703,
+    "p50": 129.3091,
+    "p95": 131.066635,
+    "p99": 133.94625299999998,
+    "min": 126.419,
+    "max": 143.6781
+   },
+   "steady_decode_tok_s_mean": 7.729310287722909,
+   "ov_tpot_ms_mean": 129.37820434570312,
+   "ov_throughput_tok_s_mean": 7.729277849197388,
+   "draft_bursts": {
+    "K4": {
+     "trials": 8,
+     "draft_step_ms_est": 517.2364,
+     "prefill_plus_k_tokens_ms": {
+      "n": 8,
+      "mean": 752.4833375000001,
+      "p50": 752.8712,
+      "p95": 753.5006699999999,
+      "p99": 753.611494,
+      "min": 750.9154,
+      "max": 753.6392
+     },
+     "k_minus_1_token_intervals_ms": {
+      "n": 8,
+      "mean": 387.72595,
+      "p50": 387.91265000000004,
+      "p95": 389.75731,
+      "p99": 390.15418200000005,
+      "min": 384.7364,
+      "max": 390.25340000000006
+     }
+    },
+    "K5": {
+     "trials": 8,
+     "draft_step_ms_est": 646.5455,
+     "prefill_plus_k_tokens_ms": {
+      "n": 8,
+      "mean": 882.9594625,
+      "p50": 883.10735,
+      "p95": 886.49254,
+      "p99": 886.8077079999999,
+      "min": 879.9864,
+      "max": 886.8865
+     },
+     "k_minus_1_token_intervals_ms": {
+      "n": 8,
+      "mean": 518.8866125,
+      "p50": 519.0231,
+      "p95": 521.3939300000001,
+      "p99": 522.093986,
+      "min": 516.0178,
+      "max": 522.269
+     }
+    }
+   },
+   "prompts": [
+    {
+     "prompt_idx": 0,
+     "streamer_tokens": 256,
+     "ttft_ms": 368.1028,
+     "total_ms": 33356.0839,
+     "steady_decode_tok_s": 7.730322714387073,
+     "itl_summary_ms": {
+      "n": 255,
+      "mean": 129.36070549019607,
+      "p50": 129.3128,
+      "p95": 131.02268,
+      "p99": 131.808046,
+      "min": 126.419,
+      "max": 134.7574
+     },
+     "ov_perf_metrics": {
+      "num_input_tokens": 36,
+      "num_generated_tokens": 256,
+      "ttft_ms": 367.940185546875,
+      "tpot_ms": 129.36102294921875,
+      "ipot_ms": 129.8686981201172,
+      "throughput_tok_s": 7.730303764343262,
+      "generate_duration_ms": 33356.0
+     },
+     "text_preview": "def fibonacci(n):\n    if n == 0:\n        return 0\n    elif n == 1:\n        retur"
+    },
+    {
+     "prompt_idx": 1,
+     "streamer_tokens": 119,
+     "ttft_ms": 365.1451,
+     "total_ms": 15634.053,
+     "steady_decode_tok_s": 7.7286325170489185,
+     "itl_summary_ms": {
+      "n": 118,
+      "mean": 129.38899576271186,
+      "p50": 129.4196,
+      "p95": 130.60341499999998,
+      "p99": 131.29739400000003,
+      "min": 126.8467,
+      "max": 131.3414
+     },
+     "ov_perf_metrics": {
+      "num_input_tokens": 40,
+      "num_generated_tokens": 119,
+      "ttft_ms": 364.93670654296875,
+      "tpot_ms": 129.389892578125,
+      "ipot_ms": 130.93023681640625,
+      "throughput_tok_s": 7.728579044342041,
+      "generate_duration_ms": 15633.765625
+     },
+     "text_preview": null
+    },
+    {
+     "prompt_idx": 2,
+     "streamer_tokens": 256,
+     "ttft_ms": 364.1047,
+     "total_ms": 33369.6054,
+     "steady_decode_tok_s": 7.726083612767597,
+     "itl_summary_ms": {
+      "n": 255,
+      "mean": 129.43168235294118,
+      "p50": 129.3682,
+      "p95": 131.17226,
+      "p99": 134.63889,
+      "min": 126.9116,
+      "max": 143.6781
+     },
+     "ov_perf_metrics": {
+      "num_input_tokens": 57,
+      "num_generated_tokens": 256,
+      "ttft_ms": 363.8384094238281,
+      "tpot_ms": 129.43247985839844,
+      "ipot_ms": 129.92095947265625,
+      "throughput_tok_s": 7.726036071777344,
+      "generate_duration_ms": 33369.54296875
+     },
+     "text_preview": null
+    },
+    {
+     "prompt_idx": 3,
+     "streamer_tokens": 125,
+     "ttft_ms": 360.2855,
+     "total_ms": 16397.93,
+     "steady_decode_tok_s": 7.732202306688049,
+     "itl_summary_ms": {
+      "n": 124,
+      "mean": 129.32925967741934,
+      "p50": 128.9976,
+      "p95": 131.194325,
+      "p99": 134.4343,
+      "min": 126.956,
+      "max": 142.1621
+     },
+     "ov_perf_metrics": {
+      "num_input_tokens": 39,
+      "num_generated_tokens": 125,
+      "ttft_ms": 360.1942138671875,
+      "tpot_ms": 129.3294219970703,
+      "ipot_ms": 130.79437255859375,
+      "throughput_tok_s": 7.732192516326904,
+      "generate_duration_ms": 16397.86328125
+     },
+     "text_preview": null
+    }
+   ]
+  }
+ },
+ "concurrency": {
+  "in_process": {},
+  "multi_process": {}
+ },
+ "run": {
+  "peak_rss_bytes": 2616668160
+ }
+}
