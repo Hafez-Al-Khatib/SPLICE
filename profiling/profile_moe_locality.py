@@ -260,6 +260,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-logits", action="store_true", help="skip lm_head (no perplexity / draft agreement)")
     ap.add_argument("--draft-model", default=None, help="dense draft model sharing the tokenizer (acceptance proxy)")
     ap.add_argument("--threads", type=int, default=None)
+    ap.add_argument("--dtype", choices=("fp32", "bf16"), default="fp32",
+                    help="target weight/activation dtype (RMSNorm and routing stay FP32)")
     ap.add_argument("--quick", action="store_true", help="fewer cache policies per domain")
     ap.add_argument("--tag", default=None)
     args = ap.parse_args(argv)
@@ -291,7 +293,7 @@ def main(argv=None) -> int:
         doms = {"calib": args.calib_tokens, **{d: args.eval_tokens for d in args.domains}}
         try:
             tr, info = moe_trace.collect(args.model, doms, args.seq_len, args.batch_seqs, args.lookahead,
-                                         not args.no_logits, args.max_batches, args.threads)
+                                         not args.no_logits, args.max_batches, args.threads, args.dtype)
         except Exception as e:  # never fail silently: record the failure as telemetry
             import traceback
             traceback.print_exc()

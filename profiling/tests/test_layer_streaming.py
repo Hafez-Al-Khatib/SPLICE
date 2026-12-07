@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -46,6 +47,31 @@ TINY = {
 
 @unittest.skipIf(torch is None, "torch/transformers not installed")
 class LayerStreamingTests(unittest.TestCase):
+    def test_bf16_qwen3_routes_in_fp32_and_releases_layers(self):
+        import moe_trace
+        cfg = AutoConfig.for_model("qwen3_moe", **{**COMMON, **TINY["qwen3_moe"]})
+        torch.manual_seed(0)
+        ref = AutoModelForCausalLM.from_config(cfg, attn_implementation="sdpa").to(torch.bfloat16)
+        with tempfile.TemporaryDirectory() as tmp:
+            ref.save_pretrained(tmp, safe_serialization=True)
+            tracer = moe_trace.LayerStreamingTracer(Path(tmp), lookahead=1, dtype="bf16")
+            norm = tracer.layers[0].post_attention_layernorm
+            gate = tracer.layers[0].mlp.gate
+            seen = []
+            for mod in (norm, gate):
+                tracer._hooks.append(mod.register_forward_pre_hook(
+                    lambda mod, args: seen.append((mod.weight.dtype, args[0].dtype))))
+            trim = Mock()
+            with patch.object(moe_trace, "_malloc_trim", return_value=trim):
+                tracer.trace([np.arange(16)], batch_seqs=1)
+            self.assertEqual(seen, [(torch.float32, torch.float32)] * 2)
+            self.assertEqual(tracer.buf.d0_agree, [48, 48])
+            self.assertEqual(tracer.model.model.embed_tokens.weight.dtype, torch.bfloat16)
+            self.assertTrue(all(p.is_meta for layer in tracer.layers for p in layer.parameters()))
+            self.assertFalse(tracer.store._open)
+            trim.assert_called_once_with(0)
+            tracer.close()
+
     def _run(self, arch):
         import moe_trace
         tmp = Path(tempfile.mkdtemp(prefix=f"splice_tiny_{arch}_"))

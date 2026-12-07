@@ -192,15 +192,15 @@ def _peak_working_set_win32() -> int | None:
 
 
 def peak_rss_bytes() -> int | None:
-    """Peak resident set of this process in bytes (psutil, then OS fallbacks); None if unknown."""
-    try:
-        import psutil
-        p = psutil.Process()
-        mi = p.memory_info()
-        return int(getattr(mi, "peak_wset", 0) or getattr(mi, "rss", 0))
-    except Exception:
-        pass
+    """OS high-water mark of this process's resident memory, in bytes."""
     if sys.platform == "win32":
+        try:
+            import psutil
+            peak = getattr(psutil.Process().memory_info(), "peak_wset", 0)
+            if peak:
+                return int(peak)
+        except Exception:
+            pass
         try:
             return _peak_working_set_win32()
         except Exception:
