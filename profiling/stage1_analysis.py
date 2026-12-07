@@ -278,7 +278,12 @@ def main(argv=None) -> int:
     payload = {"status": "ok", "analysis": args.cmd, **payload,
                "timing": {"total_wall_s": time.perf_counter() - t0}, "memory": {"peak_rss_bytes": peak_rss_bytes()}}
     tag = args.tag or (Path(args.trace).stem.split("_2026")[0] if args.cmd != "gate" else "all")
-    p = write_summary(f"stage1_{args.cmd}", payload, sources=SOURCES, tag=tag)
+    kind = f"stage1_{args.cmd}"
+    if args.cmd == "spec" and args.rejected_routing:
+        kind = "stage1_rejected_routing"
+        model_tag = payload["model"].split("/")[-1].removesuffix("-A2.7B")
+        tag = f"{model_tag}_{args.tag}" if args.tag else model_tag
+    p = write_summary(kind, payload, sources=SOURCES, tag=tag)
     log(f"summary -> {p}")
     return 0
 
