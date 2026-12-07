@@ -73,14 +73,21 @@ class LayerStreamingTests(unittest.TestCase):
             norm = tracer.layers[0].post_attention_layernorm
             gate = tracer.layers[0].mlp.gate
             seen = []
+            weights = []
             for mod in (norm, gate):
                 tracer._hooks.append(mod.register_forward_pre_hook(
                     lambda mod, args: seen.append((mod.weight.dtype, args[0].dtype))))
+            def capture_weights(mod, args, logits):
+                top = logits.softmax(-1, dtype=torch.float32).topk(cfg.num_experts_per_tok, dim=-1).values
+                weights.append((top / top.sum(-1, keepdim=True)).bfloat16().float().numpy())
+
+            tracer._hooks.append(gate.register_forward_hook(capture_weights))
             trim = Mock()
             with patch.object(moe_trace, "_malloc_trim", return_value=trim):
                 tracer.trace([np.arange(16)], batch_seqs=1)
             self.assertEqual(seen, [(torch.float32, torch.float32)] * 2)
             self.assertEqual(tracer.buf.d0_agree, [48, 48])
+            np.testing.assert_array_equal(tracer.buf.topk_w[0], weights[0])
             self.assertEqual(tracer.model.model.embed_tokens.weight.dtype, torch.bfloat16)
             self.assertTrue(all(p.is_meta for layer in tracer.layers for p in layer.parameters()))
             self.assertFalse(tracer.store._open)

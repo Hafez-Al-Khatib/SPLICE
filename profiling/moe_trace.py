@@ -360,6 +360,8 @@ class LayerStreamingTracer:
             logits = x @ self.gate_w[i].T
             idx, w = self.select(logits)
             self.buf.topk_idx[i, sl] = idx.numpy().astype(np.int16)
+            if self.spec["method"] != "deepseek":
+                w = w.to(args[0].dtype)
             self.buf.topk_w[i, sl] = w.float().numpy()
             # self-check: reconstructed RMSNorm+gate from the residual stream reproduces the routing
             d0 = self.select(self._d0_logits)[0]
