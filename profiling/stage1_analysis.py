@@ -20,7 +20,6 @@ measured yet.
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import sys
 import time
@@ -39,20 +38,22 @@ SOURCES = [Path(__file__), HERE / "spec_sim.py", HERE / "moe_analysis.py"]
 OVERHEADS_MS = (0.0, 5.0, 10.0, 20.0)
 
 
-def shape_for(trace: Path) -> dict:
+def shape_for(trace: Path, summary: Path | None = None) -> dict:
     """Model shape recorded by the Phase-1 summary that produced this trace."""
-    for f in sorted(glob.glob(str(RESULTS / "phase1_moe_locality_*.json"))):
-        d = json.load(open(f, encoding="utf-8"))
+    files = [summary] if summary else sorted(RESULTS.glob("phase1_moe_locality_*.json"))
+    for f in files:
+        with f.open(encoding="utf-8") as fp:
+            d = json.load(fp)
         if d.get("trace_file") == trace.name and d.get("model", {}).get("shape", {}).get("hidden_size"):
             return {**d["model"]["shape"], "summary": Path(f).name, "model_name": d["model"]["name"]}
     raise SystemExit(f"no phase1 summary with trace_file == {trace.name} and a model shape")
 
 
-def load(trace: Path):
+def load(trace: Path, summary: Path | None = None):
     tr = ma.RoutingTrace.load(trace)
     ev = tr.select([d for d in tr.domains() if d != "calib"])
     cal = tr.select(["calib"])
-    sh = shape_for(trace)
+    sh = shape_for(trace, summary)
     eb = ma.expert_bytes(sh["hidden_size"], sh["expert_intermediate_size"])
     return tr, ev, cal, sh, eb
 
@@ -94,7 +95,7 @@ def load_rejected(path, trace, draft, ev, agree):
 
 def cmd_spec(args) -> dict:
     trace = Path(args.trace)
-    tr, ev, cal, sh, eb = load(trace)
+    tr, ev, cal, sh, eb = load(trace, args.shape_summary)
     E, k, L = ev.num_experts, ev.top_k, ev.L
     cost = ss.IOCost(eb["int2_iq2xxs"])
     A = ma.multi_hot(ev.topk_idx, E)
@@ -259,6 +260,7 @@ def main(argv=None) -> int:
     a.add_argument("trace")
     a.add_argument("--draft", default=None)
     a.add_argument("--rejected-routing", help="measured first-rejection NPZ (requires --draft)")
+    a.add_argument("--shape-summary", type=Path, help="Phase-1 summary stored outside the repository")
     a.add_argument("--alphas", type=float, nargs="*", default=[0.6, 0.754, 0.9])
     a.add_argument("--thetas", type=float, nargs="*", default=[0.1, 0.2, 0.4, 0.6, 0.8])
     a.add_argument("--tag", default=None)
