@@ -1,0 +1,179 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "phase1_rejected_routing",
+ "created_utc": "2026-12-07T13:17:57+00:00",
+ "git": {
+  "commit": "da48cf01e1aafe66ba3ee6b308eb32a721746199",
+  "branch": "devin/rejected-routing",
+  "dirty": false,
+  "source_sha256": {
+   "profiling/rejected_routing.py": "11b47b8d255ef04e473b6ba55cf81e983a353b432bb9f211ba702c1cc661e8e9",
+   "profiling/moe_trace.py": "e4e5290d87b12a7eb65d962133ef516c07dfc3fb22ba83cd769f4e83e5674e0e",
+   "profiling/draft_confidence.py": "0f672942c089416f29d78e5d4aa2b7f2548c6233753e17fcd2eeb0dbd90384da"
+  }
+ },
+ "hardware": {
+  "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "cpu_count_logical": 8,
+  "kernel": "6.8.0-1060-aws",
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "ram_bytes": 33655369728,
+  "disks": [],
+  "gpus_lspci": null
+ },
+ "software": {
+  "python": "3.13.18",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 8,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "rejected_routing.py ~/splice-step0/t3-scratch/profile/traces/Qwen_Qwen1.5-MoE-A2.7B_20261207T015506Z.npz --draft ~/splice-step0/t3-scratch/confidence/traces/Qwen_Qwen1.5-MoE-A2.7B_20261207T015506Z_draft.npz --tag cloud",
+ "status": "ok",
+ "model": "Qwen/Qwen1.5-MoE-A2.7B",
+ "revision": "1a758c50ecb6350748b9ce0a99d2352fd9fc11c9",
+ "trace_file": "Qwen_Qwen1.5-MoE-A2.7B_20261207T015506Z.npz",
+ "draft_file": "Qwen_Qwen1.5-MoE-A2.7B_20261207T015506Z_draft.npz",
+ "routing_file": "Qwen_Qwen1.5-MoE-A2.7B_20261207T015506Z_rejected.npz",
+ "rejected_positions": 6032,
+ "top_k": 4,
+ "validation": {
+  "agreement": 1.0,
+  "positions": 64,
+  "seed": 0,
+  "layer_token_matches": 1536,
+  "layer_token_pairs": 1536
+ },
+ "per_layer": [
+  {
+   "layer": 0,
+   "mean_overlap_out_of_k": 2.626492042440318,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 1,
+   "mean_overlap_out_of_k": 1.8851127320954908,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 2,
+   "mean_overlap_out_of_k": 1.732261273209549,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 3,
+   "mean_overlap_out_of_k": 1.5580238726790452,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 4,
+   "mean_overlap_out_of_k": 1.6656167108753315,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 5,
+   "mean_overlap_out_of_k": 1.699104774535809,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 6,
+   "mean_overlap_out_of_k": 1.7178381962864722,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 7,
+   "mean_overlap_out_of_k": 1.7163461538461537,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 8,
+   "mean_overlap_out_of_k": 1.7773541114058355,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 9,
+   "mean_overlap_out_of_k": 1.8662135278514589,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 10,
+   "mean_overlap_out_of_k": 1.8759946949602122,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 11,
+   "mean_overlap_out_of_k": 1.810842175066313,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 12,
+   "mean_overlap_out_of_k": 1.789787798408488,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 13,
+   "mean_overlap_out_of_k": 1.7662466843501325,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 14,
+   "mean_overlap_out_of_k": 1.7740384615384615,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 15,
+   "mean_overlap_out_of_k": 1.6458885941644563,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 16,
+   "mean_overlap_out_of_k": 1.6694297082228118,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 17,
+   "mean_overlap_out_of_k": 1.6286472148541113,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 18,
+   "mean_overlap_out_of_k": 1.581896551724138,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 19,
+   "mean_overlap_out_of_k": 1.617705570291777,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 20,
+   "mean_overlap_out_of_k": 1.623839522546419,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 21,
+   "mean_overlap_out_of_k": 1.607261273209549,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 22,
+   "mean_overlap_out_of_k": 1.6367705570291777,
+   "validation_agreement": 1.0
+  },
+  {
+   "layer": 23,
+   "mean_overlap_out_of_k": 1.6296419098143236,
+   "validation_agreement": 1.0
+  }
+ ],
+ "memory": {
+  "peak_rss_bytes": 12951900160
+ }
+}

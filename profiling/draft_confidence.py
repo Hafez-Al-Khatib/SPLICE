@@ -9,7 +9,7 @@ alpha recorded in the original summary before saving anything.
 
   python -I profiling/draft_confidence.py TRACE.npz --draft Qwen/Qwen2.5-0.5B [--expect-alpha 0.75408]
 
-Output: <run_dir>/traces/<trace>_draft.npz (draft_top1, draft_p, eval_offsets) plus a compact
+Output: <run_dir>/traces/<trace>_draft.npz (draft_top1, draft_p, eval_offsets, draft_model) plus a compact
 ``phase1_draft_confidence`` summary with the confidence-vs-acceptance calibration curve.
 """
 from __future__ import annotations
@@ -32,6 +32,22 @@ def eval_positions(tr: ma.RoutingTrace) -> tuple[list[int], np.ndarray]:
     return ev, np.concatenate([[0], np.cumsum(lens)]).astype(np.int64)
 
 
+def rebuild_eval_ids(tr: ma.RoutingTrace, tok) -> tuple[np.ndarray, np.ndarray]:
+    import moe_trace
+    ev, offs = eval_positions(tr)
+    lens = np.diff(offs)
+    if not lens.size or not (lens == lens[0]).all():
+        raise ValueError("expected equal-length evaluation sequences")
+    by_domain = {}
+    for dom in dict.fromkeys(tr.seq_domain[i] for i in ev):
+        n = sum(1 for i in ev if tr.seq_domain[i] == dom)
+        seqs = moe_trace.make_sequences(tok, dom, n * int(lens[0]), int(lens[0]))
+        if len(seqs) != n:
+            raise ValueError(f"rebuilt {len(seqs)} sequences for {dom}, expected {n}")
+        by_domain[dom] = iter(seqs)
+    return np.stack([next(by_domain[tr.seq_domain[i]]) for i in ev]), offs
+
+
 def calibration_curve(agree: np.ndarray, p: np.ndarray, bins=(0, .2, .4, .5, .6, .7, .8, .9, .95, 1.0001)) -> list:
     rows = []
     for lo, hi in zip(bins[:-1], bins[1:]):
@@ -49,6 +65,7 @@ def main(argv=None) -> int:
     ap.add_argument("--expect-alpha", type=float, default=None,
                     help="alpha from the original summary; abort if not reproduced to 1e-4")
     ap.add_argument("--threads", type=int, default=None)
+    ap.add_argument("--tag", default=None)
     args = ap.parse_args(argv)
 
     import moe_trace
@@ -57,18 +74,10 @@ def main(argv=None) -> int:
     if tr.target_top1 is None:
         log("ERROR: trace has no target_top1")
         return 2
-    seq_len = int(tr.meta.get("seq_len") or (tr.seq_offsets[1] - tr.seq_offsets[0]))
-    ev, offs = eval_positions(tr)
+    ev, _ = eval_positions(tr)
     model_dir, _ = moe_trace.resolve_model_dir(tr.model)
     tok = AutoTokenizer.from_pretrained(model_dir)
-    seqs = []
-    for dom in dict.fromkeys(tr.seq_domain[i] for i in ev):   # trace order, de-duplicated
-        n = sum(1 for i in ev if tr.seq_domain[i] == dom)
-        seqs += moe_trace.make_sequences(tok, dom, n * seq_len, seq_len)[:n]
-    ids = np.stack(seqs)
-    if ids.size != offs[-1]:
-        log(f"ERROR: rebuilt {ids.size} tokens, trace has {offs[-1]} evaluation tokens")
-        return 2
+    ids, offs = rebuild_eval_ids(tr, tok)
     d = moe_trace.draft_top1(args.draft, ids, tok, threads=args.threads)
     tgt = np.concatenate([tr.target_top1[tr.seq_offsets[i]:tr.seq_offsets[i + 1]] for i in ev])
     valid = np.ones(tgt.size, bool)
@@ -82,7 +91,7 @@ def main(argv=None) -> int:
     from splice_common import run_dir
     out_npz = run_dir("traces") / (Path(args.trace).stem + "_draft.npz")
     np.savez_compressed(out_npz, draft_top1=d["top1"], draft_p=d["top1_prob"].astype(np.float16),
-                        target_top1=tgt, eval_offsets=offs)
+                        target_top1=tgt, eval_offsets=offs, draft_model=args.draft)
     log(f"draft predictions -> {out_npz}")
     p = d["top1_prob"][valid]
     write_summary("phase1_draft_confidence", {
@@ -93,7 +102,8 @@ def main(argv=None) -> int:
         "confidence_mean": float(p.mean()),
         "accept_rate_by_confidence": calibration_curve(agree, p),
         "memory": {"peak_rss_bytes": peak_rss_bytes()},
-    }, sources=[Path(__file__), HERE / "moe_trace.py", HERE / "moe_analysis.py"], tag=tr.model.replace("/", "_"))
+    }, sources=[Path(__file__), HERE / "moe_trace.py", HERE / "moe_analysis.py"],
+                  tag=tr.model.replace("/", "_") + (f"_{args.tag}" if args.tag else ""))
     return 0
 
 

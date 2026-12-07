@@ -20,7 +20,6 @@ measured yet.
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import sys
 import time
@@ -39,20 +38,22 @@ SOURCES = [Path(__file__), HERE / "spec_sim.py", HERE / "moe_analysis.py"]
 OVERHEADS_MS = (0.0, 5.0, 10.0, 20.0)
 
 
-def shape_for(trace: Path) -> dict:
+def shape_for(trace: Path, summary: Path | None = None) -> dict:
     """Model shape recorded by the Phase-1 summary that produced this trace."""
-    for f in sorted(glob.glob(str(RESULTS / "phase1_moe_locality_*.json"))):
-        d = json.load(open(f, encoding="utf-8"))
+    files = [summary] if summary else sorted(RESULTS.glob("phase1_moe_locality_*.json"))
+    for f in files:
+        with f.open(encoding="utf-8") as fp:
+            d = json.load(fp)
         if d.get("trace_file") == trace.name and d.get("model", {}).get("shape", {}).get("hidden_size"):
             return {**d["model"]["shape"], "summary": Path(f).name, "model_name": d["model"]["name"]}
     raise SystemExit(f"no phase1 summary with trace_file == {trace.name} and a model shape")
 
 
-def load(trace: Path):
+def load(trace: Path, summary: Path | None = None):
     tr = ma.RoutingTrace.load(trace)
     ev = tr.select([d for d in tr.domains() if d != "calib"])
     cal = tr.select(["calib"])
-    sh = shape_for(trace)
+    sh = shape_for(trace, summary)
     eb = ma.expert_bytes(sh["hidden_size"], sh["expert_intermediate_size"])
     return tr, ev, cal, sh, eb
 
@@ -72,26 +73,48 @@ def with_overheads(r: dict) -> dict:
     return r
 
 
+def load_rejected(path, trace, draft, ev, agree):
+    expected = ~agree
+    expected[ev.seq_offsets[1:] - 1] = False
+    expected = np.flatnonzero(expected) + 1
+    with np.load(path, allow_pickle=False) as z:
+        idx = z["topk_idx"]
+        if (z["trace_file"].item() != trace.name or z["draft_file"].item() != Path(draft).name
+                or not np.array_equal(z["eval_offsets"], ev.seq_offsets)
+                or not np.array_equal(z["positions"], expected)
+                or idx.shape != (ev.L, expected.size, ev.top_k)
+                or not np.issubdtype(idx.dtype, np.integer)
+                or (idx < 0).any() or (idx >= ev.num_experts).any()):
+            raise SystemExit("rejected routing does not match the trace and draft")
+        measured = np.zeros((ev.L, ev.N, ev.num_experts), dtype=bool)
+        measured[:, expected, :] = ma.multi_hot(idx, ev.num_experts)
+        return measured
+
+
 # --------------------------------------------------------------------------------------------------
 
 def cmd_spec(args) -> dict:
     trace = Path(args.trace)
-    tr, ev, cal, sh, eb = load(trace)
+    tr, ev, cal, sh, eb = load(trace, args.shape_summary)
     E, k, L = ev.num_experts, ev.top_k, ev.L
     cost = ss.IOCost(eb["int2_iq2xxs"])
     A = ma.multi_hot(ev.topk_idx, E)
     Acal = ma.multi_hot(cal.topk_idx, E)
+    measured = None
     out = {"model": tr.model, "trace_file": trace.name, "shape_source": sh["summary"], "eval_tokens": ev.N,
            "bytes_per_expert_iq2": eb["int2_iq2xxs"], "io_model": {"t0_s": cost.t0_s, "bw_Bps": cost.bw_bps},
            "overheads_ms": list(OVERHEADS_MS), "capacities": {}}
     if args.draft:
         z = np.load(args.draft)
-        if int(z["eval_offsets"][-1]) != ev.N:
+        if not np.array_equal(z["eval_offsets"], ev.seq_offsets) or not np.array_equal(z["target_top1"], ev.target_top1):
             raise SystemExit("draft file does not match the trace's evaluation tokens")
         agree_sets = {"real": ss.acceptance_vector(z["draft_top1"], z["target_top1"], z["eval_offsets"])}
         conf = z["draft_p"].astype(np.float32)
         out["acceptance_source"] = {"draft_file": Path(args.draft).name,
-                                    "alpha": float(agree_sets["real"][np.ones(ev.N, bool)].mean())}
+                                    "alpha": float(np.delete(agree_sets["real"], ev.seq_offsets[1:] - 1).mean())}
+        if args.rejected_routing:
+            measured = load_rejected(args.rejected_routing, trace, args.draft, ev, agree_sets["real"])
+            out["rejected_routing_file"] = Path(args.rejected_routing).name
     else:
         rng = np.random.default_rng(0)
         u = rng.random(ev.N)
@@ -108,12 +131,20 @@ def cmd_spec(args) -> dict:
         table = ss.per_k_cost_table(Acal, cal.seq_offsets, C, cost, Kmax=5)
         res["calib_io_s_per_window"] = {str(K): v for K, v in table.items()}
         alt = ss.substitute_positions(ev.seq_offsets, ev.seq_domain, seed=0)
-        runs = [(f"{an}_{rm}", ag, (None if rm == "optimistic" else alt))
+        runs = [(f"{an}_{rm}", ag, (None if rm == "optimistic" else alt), None)
                 for an, ag in agree_sets.items() for rm in ("optimistic", "pessimistic")]
-        for aname, agree, alt_r in runs:
-            blk = {"rejected_draft_routing": "correct token's routing (optimistic)" if alt_r is None else
-                   "random token of another same-domain sequence (pessimistic)"}
-            sim = lambda **kw: with_overheads(ss.simulate_speculative(A, ev.seq_offsets, agree, C, cost, alt=alt_r, **kw))  # noqa: E731
+        if measured is not None:
+            runs.append(("real_measured", agree_sets["real"], alt, measured))
+        for aname, agree, alt_r, first in runs:
+            if first is not None:
+                description = "measured first rejection; later positions use same-domain substitutes"
+            elif alt_r is None:
+                description = "correct token's routing (optimistic)"
+            else:
+                description = "random token of another same-domain sequence (pessimistic)"
+            blk = {"rejected_draft_routing": description}
+            sim = lambda **kw: with_overheads(ss.simulate_speculative(  # noqa: E731
+                A, ev.seq_offsets, agree, C, cost, alt=alt_r, first_rejected=first, **kw))
             fixed = {K: sim(policy="fixed", K=K) for K in range(1, 6)}
             base = fixed[1]
             blk["fixed"] = {f"K{K}": {**r, "vs_K1": rel(r, base)} for K, r in fixed.items()}
@@ -228,6 +259,8 @@ def main(argv=None) -> int:
     a = sub.add_parser("spec")
     a.add_argument("trace")
     a.add_argument("--draft", default=None)
+    a.add_argument("--rejected-routing", help="measured first-rejection NPZ (requires --draft)")
+    a.add_argument("--shape-summary", type=Path, help="Phase-1 summary stored outside the repository")
     a.add_argument("--alphas", type=float, nargs="*", default=[0.6, 0.754, 0.9])
     a.add_argument("--thetas", type=float, nargs="*", default=[0.1, 0.2, 0.4, 0.6, 0.8])
     a.add_argument("--tag", default=None)
@@ -238,12 +271,19 @@ def main(argv=None) -> int:
     g.add_argument("traces", nargs="+")
     g.add_argument("--tag", default=None)
     args = ap.parse_args(argv)
+    if args.cmd == "spec" and args.rejected_routing and not args.draft:
+        a.error("--rejected-routing requires --draft")
     t0 = time.perf_counter()
     payload = {"spec": cmd_spec, "staging": cmd_staging, "gate": cmd_gate}[args.cmd](args)
     payload = {"status": "ok", "analysis": args.cmd, **payload,
                "timing": {"total_wall_s": time.perf_counter() - t0}, "memory": {"peak_rss_bytes": peak_rss_bytes()}}
     tag = args.tag or (Path(args.trace).stem.split("_2026")[0] if args.cmd != "gate" else "all")
-    p = write_summary(f"stage1_{args.cmd}", payload, sources=SOURCES, tag=tag)
+    kind = f"stage1_{args.cmd}"
+    if args.cmd == "spec" and args.rejected_routing:
+        kind = "stage1_rejected_routing"
+        model_tag = payload["model"].split("/")[-1].removesuffix("-A2.7B")
+        tag = f"{model_tag}_{args.tag}" if args.tag else model_tag
+    p = write_summary(kind, payload, sources=SOURCES, tag=tag)
     log(f"summary -> {p}")
     return 0
 
