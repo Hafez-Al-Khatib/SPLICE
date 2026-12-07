@@ -1,0 +1,36 @@
+{
+  "tag": "cloud",
+  "created_utc": "2026-12-02T17:42:15.530582+00:00",
+  "git": {
+    "commit": "66359a309bad7dc6488533bbf3f03b04bfbe467a",
+    "branch": "devin/ci",
+    "dirty": false
+  },
+  "linux_benchmark_build": {
+    "command": "CXX=g++ cmake -S benchmarks -B /tmp/build/bench && cmake --build /tmp/build/bench",
+    "verification_environment": "ubuntu:24.04 container",
+    "compiler": "GNU 13.3.0",
+    "liburing_dev": "2.5-1build1",
+    "built_targets": [
+      "bench_nvme_usm",
+      "bench_control_plane",
+      "l0_usm_kernel_probe"
+    ],
+    "status": "passed"
+  },
+  "linux_vm_build": {
+    "environment": "Ubuntu 22.04.5 LTS",
+    "status": "failed",
+    "missing_liburing_helpers": [
+      "io_uring_sqe_set_data64",
+      "io_uring_cqe_get_data64"
+    ]
+  },
+  "github_actions": {
+    "status": "no run found for workflow commit"
+  },
+  "windows_msvc": {
+    "status": "unverified"
+  },
+  "hardware_benchmarks_run": false
+}
