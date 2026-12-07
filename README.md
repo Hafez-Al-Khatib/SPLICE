@@ -85,4 +85,4 @@ the drive is hotter than 70 °C. Large outputs go to `%TEMP%\splice_runs` (`/tmp
 | Cold 80% of experts at naive INT2 / INT3 (A5 preview) | PPL +9% / +2% (GSM8K), **+32% / +6%** (HumanEval) | `phase1_a5_preview_*.json` |
 
 ## License
-To be decided before the repository is made public.
+Apache-2.0 — see [LICENSE](LICENSE).
