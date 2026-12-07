@@ -373,6 +373,22 @@ class LayerStreamingTracer:
         return hook
 
     # -- driver ---------------------------------------------------------------------------------
+    def _new_buffers(self, tokens: int) -> TraceBuffers:
+        return TraceBuffers(np.full((self.L, tokens, self.k), -1, np.int16),
+                            np.zeros((self.L, tokens, self.k), np.float32),
+                            np.full((self.D, self.L, tokens, self.m), -1, np.int16), [0, 0],
+                            np.full(tokens, -1, np.int32), np.full(tokens, np.nan, np.float32))
+
+    @torch.inference_mode()
+    def route_batch(self, ids: torch.Tensor, attention_mask: torch.Tensor | None = None,
+                    position_ids: torch.Tensor | None = None) -> np.ndarray:
+        """Capture expert ids as [layer, batch, position, k] without computing logits."""
+        self.buf = self._new_buffers(ids.numel())
+        self._off = 0
+        self.model.model(input_ids=ids, attention_mask=attention_mask,
+                         position_ids=position_ids, use_cache=False)
+        return self.buf.topk_idx.reshape(self.L, *ids.shape, self.k)
+
     @torch.inference_mode()
     def trace(self, seqs: list[np.ndarray], batch_seqs: int, compute_logits: bool = True,
               max_batches: int | None = None, progress_every: int = 1) -> tuple[np.ndarray, int]:
@@ -384,9 +400,7 @@ class LayerStreamingTracer:
             n_batches = min(n_batches, max_batches)
         used = min(len(seqs), n_batches * batch_seqs)
         N = used * T
-        self.buf = TraceBuffers(np.full((self.L, N, self.k), -1, np.int16), np.zeros((self.L, N, self.k), np.float32),
-                                np.full((self.D, self.L, N, self.m), -1, np.int16), [0, 0],
-                                np.full(N, -1, np.int32), np.full(N, np.nan, np.float32))
+        self.buf = self._new_buffers(N)
         base = self.model.model
         t_start = time.perf_counter()
         for b in range(n_batches):

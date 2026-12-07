@@ -62,6 +62,23 @@ class LayerStreamingTests(unittest.TestCase):
             np.testing.assert_array_equal(tracer.buf.nll[:-1], expected.numpy())
             tracer.close()
 
+    def test_packed_rejections_match_independent_prefixes(self):
+        import moe_trace
+        from rejected_routing import collect_routes
+        cfg = AutoConfig.for_model("qwen2_moe", **{**COMMON, **TINY["qwen2_moe"]})
+        torch.manual_seed(0)
+        ref = AutoModelForCausalLM.from_config(cfg, attn_implementation="sdpa")
+        seqs = np.arange(24).reshape(2, 12)
+        draft = seqs.copy()
+        draft[:, [0, 4, 8, 11]] += 32
+        with tempfile.TemporaryDirectory() as tmp:
+            ref.save_pretrained(tmp, safe_serialization=True)
+            tracer = moe_trace.LayerStreamingTracer(Path(tmp), lookahead=0)
+            positions, _, same = collect_routes(tracer, seqs, draft, seqs, validation_count=6)
+            np.testing.assert_array_equal(positions, [1, 5, 9, 13, 17, 21])
+            self.assertTrue(same.all())
+            tracer.close()
+
     def test_bf16_qwen3_routes_in_fp32_and_releases_layers(self):
         import moe_trace
         cfg = AutoConfig.for_model("qwen3_moe", **{**COMMON, **TINY["qwen3_moe"]})
