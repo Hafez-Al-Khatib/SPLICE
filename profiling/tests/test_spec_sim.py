@@ -19,6 +19,19 @@ COST = ss.IOCost(bytes_per_expert=2e6)
 
 
 class SpeculativeTests(unittest.TestCase):
+    def test_measured_overrides_only_the_first_rejection(self):
+        a = np.eye(5, dtype=bool)[None, :3, :]
+        measured = np.zeros_like(a)
+        measured[0, 1, 3] = True
+        measured[0, 2, 4] = True
+        alt = np.array([0, 2, 0])
+        opts = (a, np.array([0, 3]), np.array([False, True, False]), 0, COST)
+        r = ss.simulate_speculative(*opts, K=3, alt=alt, first_rejected=measured)
+        self.assertEqual(r["fetches_per_token"], 4 / 3)
+        self.assertEqual(r, ss.simulate_speculative(*opts, policy="truncate", Kmax=3,
+                                                   conf=np.ones(3), theta=0, alt=alt, first_rejected=measured)
+                         | {"policy": "fixed", "theta": None})
+
     def test_k1_equals_lru(self):
         tr, A = synth()
         agree = np.zeros(tr.N, bool)

@@ -72,6 +72,24 @@ def with_overheads(r: dict) -> dict:
     return r
 
 
+def load_rejected(path, trace, draft, ev, agree):
+    expected = ~agree
+    expected[ev.seq_offsets[1:] - 1] = False
+    expected = np.flatnonzero(expected) + 1
+    with np.load(path, allow_pickle=False) as z:
+        idx = z["topk_idx"]
+        if (z["trace_file"].item() != trace.name or z["draft_file"].item() != Path(draft).name
+                or not np.array_equal(z["eval_offsets"], ev.seq_offsets)
+                or not np.array_equal(z["positions"], expected)
+                or idx.shape != (ev.L, expected.size, ev.top_k)
+                or not np.issubdtype(idx.dtype, np.integer)
+                or (idx < 0).any() or (idx >= ev.num_experts).any()):
+            raise SystemExit("rejected routing does not match the trace and draft")
+        measured = np.zeros((ev.L, ev.N, ev.num_experts), dtype=bool)
+        measured[:, expected, :] = ma.multi_hot(idx, ev.num_experts)
+        return measured
+
+
 # --------------------------------------------------------------------------------------------------
 
 def cmd_spec(args) -> dict:
@@ -81,17 +99,21 @@ def cmd_spec(args) -> dict:
     cost = ss.IOCost(eb["int2_iq2xxs"])
     A = ma.multi_hot(ev.topk_idx, E)
     Acal = ma.multi_hot(cal.topk_idx, E)
+    measured = None
     out = {"model": tr.model, "trace_file": trace.name, "shape_source": sh["summary"], "eval_tokens": ev.N,
            "bytes_per_expert_iq2": eb["int2_iq2xxs"], "io_model": {"t0_s": cost.t0_s, "bw_Bps": cost.bw_bps},
            "overheads_ms": list(OVERHEADS_MS), "capacities": {}}
     if args.draft:
         z = np.load(args.draft)
-        if int(z["eval_offsets"][-1]) != ev.N:
+        if not np.array_equal(z["eval_offsets"], ev.seq_offsets) or not np.array_equal(z["target_top1"], ev.target_top1):
             raise SystemExit("draft file does not match the trace's evaluation tokens")
         agree_sets = {"real": ss.acceptance_vector(z["draft_top1"], z["target_top1"], z["eval_offsets"])}
         conf = z["draft_p"].astype(np.float32)
         out["acceptance_source"] = {"draft_file": Path(args.draft).name,
-                                    "alpha": float(agree_sets["real"][np.ones(ev.N, bool)].mean())}
+                                    "alpha": float(np.delete(agree_sets["real"], ev.seq_offsets[1:] - 1).mean())}
+        if args.rejected_routing:
+            measured = load_rejected(args.rejected_routing, trace, args.draft, ev, agree_sets["real"])
+            out["rejected_routing_file"] = Path(args.rejected_routing).name
     else:
         rng = np.random.default_rng(0)
         u = rng.random(ev.N)
@@ -108,12 +130,20 @@ def cmd_spec(args) -> dict:
         table = ss.per_k_cost_table(Acal, cal.seq_offsets, C, cost, Kmax=5)
         res["calib_io_s_per_window"] = {str(K): v for K, v in table.items()}
         alt = ss.substitute_positions(ev.seq_offsets, ev.seq_domain, seed=0)
-        runs = [(f"{an}_{rm}", ag, (None if rm == "optimistic" else alt))
+        runs = [(f"{an}_{rm}", ag, (None if rm == "optimistic" else alt), None)
                 for an, ag in agree_sets.items() for rm in ("optimistic", "pessimistic")]
-        for aname, agree, alt_r in runs:
-            blk = {"rejected_draft_routing": "correct token's routing (optimistic)" if alt_r is None else
-                   "random token of another same-domain sequence (pessimistic)"}
-            sim = lambda **kw: with_overheads(ss.simulate_speculative(A, ev.seq_offsets, agree, C, cost, alt=alt_r, **kw))  # noqa: E731
+        if measured is not None:
+            runs.append(("real_measured", agree_sets["real"], alt, measured))
+        for aname, agree, alt_r, first in runs:
+            if first is not None:
+                description = "measured first rejection; later positions use same-domain substitutes"
+            elif alt_r is None:
+                description = "correct token's routing (optimistic)"
+            else:
+                description = "random token of another same-domain sequence (pessimistic)"
+            blk = {"rejected_draft_routing": description}
+            sim = lambda **kw: with_overheads(ss.simulate_speculative(  # noqa: E731
+                A, ev.seq_offsets, agree, C, cost, alt=alt_r, first_rejected=first, **kw))
             fixed = {K: sim(policy="fixed", K=K) for K in range(1, 6)}
             base = fixed[1]
             blk["fixed"] = {f"K{K}": {**r, "vs_K1": rel(r, base)} for K, r in fixed.items()}
@@ -228,6 +258,7 @@ def main(argv=None) -> int:
     a = sub.add_parser("spec")
     a.add_argument("trace")
     a.add_argument("--draft", default=None)
+    a.add_argument("--rejected-routing", help="measured first-rejection NPZ (requires --draft)")
     a.add_argument("--alphas", type=float, nargs="*", default=[0.6, 0.754, 0.9])
     a.add_argument("--thetas", type=float, nargs="*", default=[0.1, 0.2, 0.4, 0.6, 0.8])
     a.add_argument("--tag", default=None)
@@ -238,6 +269,8 @@ def main(argv=None) -> int:
     g.add_argument("traces", nargs="+")
     g.add_argument("--tag", default=None)
     args = ap.parse_args(argv)
+    if args.cmd == "spec" and args.rejected_routing and not args.draft:
+        a.error("--rejected-routing requires --draft")
     t0 = time.perf_counter()
     payload = {"spec": cmd_spec, "staging": cmd_staging, "gate": cmd_gate}[args.cmd](args)
     payload = {"status": "ok", "analysis": args.cmd, **payload,
