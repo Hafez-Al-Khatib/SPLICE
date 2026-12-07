@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import re
 import sys
 from pathlib import Path
 
@@ -15,6 +17,14 @@ import moe_analysis as ma  # noqa: E402
 import moe_trace  # noqa: E402
 from draft_confidence import rebuild_eval_ids  # noqa: E402
 from splice_common import log, peak_rss_bytes, run_dir, write_summary  # noqa: E402
+
+
+def routing_filename(trace: Path, draft_model: str | None) -> str:
+    if draft_model is None:
+        return f"{trace.stem}_rejected.npz"
+    label = re.sub(r"[^A-Za-z0-9._-]+", "_", draft_model).strip("._-")[:64] or "draft"
+    digest = hashlib.sha256(draft_model.encode("utf-8")).hexdigest()[:16]
+    return f"{trace.stem}_rejected_{label}_{digest}.npz"
 
 
 def pack_proposals(seq, prefix_ends, proposals):
@@ -75,6 +85,7 @@ def main(argv=None) -> int:
         raise SystemExit("checkpoint revision does not match the trace")
     seqs, offsets = rebuild_eval_ids(tr, AutoTokenizer.from_pretrained(model_dir))
     with np.load(draft, allow_pickle=False) as data:
+        draft_model = str(data["draft_model"].item()) if "draft_model" in data else None
         if not np.array_equal(data["eval_offsets"], offsets) or not np.array_equal(data["target_top1"], ev.target_top1):
             raise SystemExit("draft predictions do not match the trace")
         tracer = moe_trace.LayerStreamingTracer(model_dir, lookahead=0, dtype=tr.meta.get("dtype", "fp32"))
@@ -86,7 +97,7 @@ def main(argv=None) -> int:
     correct = ev.topk_idx[:, positions]
     overlap = (packed[..., None] == correct[:, :, None, :]).any(axis=-1).sum(axis=-1)
     agreement = float(same.mean())
-    output = run_dir("traces") / (trace.stem + "_rejected.npz")
+    output = run_dir("traces") / routing_filename(trace, draft_model)
     if agreement >= 0.999:
         np.savez_compressed(output, positions=positions, topk_idx=packed, eval_offsets=offsets,
                             trace_file=trace.name, draft_file=draft.name)

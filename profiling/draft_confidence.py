@@ -9,7 +9,7 @@ alpha recorded in the original summary before saving anything.
 
   python -I profiling/draft_confidence.py TRACE.npz --draft Qwen/Qwen2.5-0.5B [--expect-alpha 0.75408]
 
-Output: <run_dir>/traces/<trace>_draft.npz (draft_top1, draft_p, eval_offsets) plus a compact
+Output: <run_dir>/traces/<trace>_draft.npz (draft_top1, draft_p, eval_offsets, draft_model) plus a compact
 ``phase1_draft_confidence`` summary with the confidence-vs-acceptance calibration curve.
 """
 from __future__ import annotations
@@ -91,7 +91,7 @@ def main(argv=None) -> int:
     from splice_common import run_dir
     out_npz = run_dir("traces") / (Path(args.trace).stem + "_draft.npz")
     np.savez_compressed(out_npz, draft_top1=d["top1"], draft_p=d["top1_prob"].astype(np.float16),
-                        target_top1=tgt, eval_offsets=offs)
+                        target_top1=tgt, eval_offsets=offs, draft_model=args.draft)
     log(f"draft predictions -> {out_npz}")
     p = d["top1_prob"][valid]
     write_summary("phase1_draft_confidence", {
