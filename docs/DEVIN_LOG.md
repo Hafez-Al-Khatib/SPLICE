@@ -179,3 +179,24 @@ Timed command inside the launcher:
 ```
 
 Artifact: `results/raw/phase1_moe_locality_Qwen_Qwen3-30B-A3B_cloud_20261204T033746Z.json`. The trace `Qwen_Qwen3-30B-A3B_20261204T033508Z.npz`, datasets and weights are not committed.
+
+## 2026-12-07 — Baseline and Qwen3-30B-A3B tracer RSS fix
+
+- **Baseline:** `4322024`, Python 3.13.18, CPU PyTorch 2.8.0+cpu and transformers 4.56.2. All 39 tests and the clean synthetic dry run passed. [Actions run 47727773861](https://github.com/Hafez-Al-Khatib/SPLICE/actions/runs/47727773861) passed Linux (Python and GCC) and Windows (MSVC).
+- **Smoke setup:** Same 8-CPU cloud VM, checkpoint `ad44e777bcd18fa416d9da3bd8f70d33ebb85d39`, cached corpora, and 5,120 tokens in each run. The baseline used clean commit `4322024` and 24 GiB of temporary swap; both fixed runs used clean commit `afd1339` and no swap. All three exited 0 and reported router reconstruction agreement 1.0000. These RSS and timing measurements describe the cloud VM, not the SPLICE laptop.
+
+| Smoke run | GNU time peak RSS (KiB) | Summary `memory.peak_rss_bytes` (B) | Collection (s) |
+|---|---:|---:|---:|
+| Baseline FP32 | 31,803,860 | 4,208,324,608 (current RSS; old bug) | 146 |
+| Fixed FP32 (default) | 14,458,912 | 14,805,925,888 | 155 |
+| Fixed BF16 with glibc threshold | 4,208,820 | 4,309,831,680 | 859 |
+
+The like-for-like FP32 process high-water mark fell from 30.33 to 13.79 GiB (55% lower). The BF16 run reached 4.01 GiB but was slower on this VM; it also used the glibc threshold, so the further reduction is not an isolated dtype measurement. Agreement checks the reconstructed router against the forward route at the selected precision; it does not assert FP32/BF16 prediction parity. Peak RSS in the smoke is not a guarantee for the full batch configuration.
+
+```bash
+/usr/bin/time -v python -I profiling/profile_moe_locality.py --model Qwen/Qwen3-30B-A3B --max-batches 1 --calib-tokens 2048 --eval-tokens 1024 --tag cloud
+MALLOC_MMAP_THRESHOLD_=131072 /usr/bin/time -v python -I profiling/profile_moe_locality.py --model Qwen/Qwen3-30B-A3B --max-batches 1 --calib-tokens 2048 --eval-tokens 1024 --tag cloud --dtype bf16
+MALLOC_MMAP_THRESHOLD_=131072 python -I -m unittest discover -s profiling/tests -v
+```
+
+The fixed suite passed 41 tests. Smoke JSONs and traces are scratch-only. The temporary swapfile was disabled and removed before the fixed runs.

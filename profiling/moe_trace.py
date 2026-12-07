@@ -2,10 +2,10 @@
 
 Layer streaming: the model skeleton is built on the ``meta`` device and every decoder layer is
 materialised from the (memory-mapped) safetensors shards immediately before it runs and released
-right after (forward pre/post hooks).  Peak RAM is therefore ~one decoder layer + embeddings +
-activations, so 30 GB BF16 checkpoints can be profiled on a 32 GB laptop without writing any
-offload copies to disk.  The model's own HF modules perform every computation (attention, rotary,
-experts), so routing decisions are exactly those of the reference implementation (in fp32).
+right after (forward pre/post hooks). No offload copies are written. On Linux/glibc the tracer
+periodically trims the allocator; launching with MALLOC_MMAP_THRESHOLD_=131072 additionally keeps
+glibc's mmap threshold from rising when allocating and freeing many FP32 expert tensors. The
+default uses the stock FP32 forward; BF16 uses FP32 RMSNorm and routing, with BF16 layer activations.
 
 Captured per MoE layer and token: the k routed experts, their routing weights, and router-lookahead
 predictions gate_{l+d}(RMSNorm_{l+d}(h_l)) for d = 0..D (d = 0 is a self-check of the RMSNorm/gate
@@ -14,9 +14,13 @@ per-token argmax and NLL (perplexity sanity check + speculative-acceptance proxy
 """
 from __future__ import annotations
 
+import ctypes
+import gc
 import json
+import sys
 import time
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -118,10 +122,13 @@ class TensorStore:
             self._open[fname] = self._safe_open(self.dir / fname, framework="pt", device="cpu")
         return self._open[fname]
 
-    def get(self, key: str, dtype=torch.float32) -> torch.Tensor:
+    def get(self, key: str, dtype=torch.float32, *, copy: bool = False) -> torch.Tensor:
         t = self._h(self.weight_map[key]).get_tensor(key)
         self.bytes_read += t.numel() * t.element_size()
-        return t.to(dtype)
+        return t.to(dtype, copy=copy)
+
+    def close(self) -> None:
+        self._open.clear()
 
     def keys_with_prefix(self, prefix: str) -> list[str]:
         return [k for k in self.weight_map if k.startswith(prefix)]
@@ -152,6 +159,27 @@ def _rmsnorm(x: torch.Tensor, w: torch.Tensor, eps: float) -> torch.Tensor:
     return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps) * w
 
 
+@lru_cache(maxsize=1)
+def _malloc_trim():
+    if sys.platform.startswith("linux"):
+        try:
+            trim = ctypes.CDLL("libc.so.6").malloc_trim
+        except (AttributeError, OSError):
+            return None
+        trim.argtypes = [ctypes.c_size_t]
+        trim.restype = ctypes.c_int
+        return trim
+    return None
+
+
+def _release_parameters(mod: torch.nn.Module) -> None:
+    for sub in mod.modules():
+        for name, param in sub._parameters.items():
+            if param is not None and not param.is_meta:
+                sub._parameters[name] = torch.nn.Parameter(
+                    torch.empty(param.shape, dtype=param.dtype, device="meta"), requires_grad=False)
+
+
 @dataclass
 class TraceBuffers:
     topk_idx: np.ndarray
@@ -163,7 +191,7 @@ class TraceBuffers:
 
 
 class LayerStreamingTracer:
-    def __init__(self, model_dir: Path, lookahead: int = 3, threads: int | None = None):
+    def __init__(self, model_dir: Path, lookahead: int = 3, threads: int | None = None, dtype: str = "fp32"):
         from transformers import AutoConfig, AutoModelForCausalLM
         if threads:
             torch.set_num_threads(threads)
@@ -172,12 +200,13 @@ class LayerStreamingTracer:
         if cfg.model_type not in ARCH_SPECS:
             raise NotImplementedError(f"model_type {cfg.model_type!r} not supported; add it to ARCH_SPECS")
         self.cfg, self.spec = cfg, ARCH_SPECS[cfg.model_type]
+        self.dtype = {"fp32": torch.float32, "bf16": torch.bfloat16}[dtype]
         if self.spec["method"] == "deepseek" and getattr(cfg, "topk_method", "greedy") not in ("greedy", "group_limited_greedy"):
             raise NotImplementedError(f"deepseek topk_method {cfg.topk_method}")
         self.E, self.k = int(getattr(cfg, self.spec["E"])), int(getattr(cfg, self.spec["k"]))
         cfg._attn_implementation = "sdpa"  # SDPA with mask=None => causal attention (no padding used)
         with torch.device("meta"):
-            self.model = AutoModelForCausalLM.from_config(cfg, torch_dtype=torch.float32, attn_implementation="sdpa")
+            self.model = AutoModelForCausalLM.from_config(cfg, dtype=self.dtype, attn_implementation="sdpa")
         self.model.eval()
         base = self.model.model
         self.layers = base.layers
@@ -193,7 +222,13 @@ class LayerStreamingTracer:
         self.L = len(self.moe_layers)
         self.moe_pos = {li: i for i, li in enumerate(self.moe_layers)}
         # Non-layer weights (embeddings, final norm, lm_head) -> CPU
-        top = {k: self.store.get(k) for k in self.store.weight_map if not k.startswith("model.layers.")}
+        self.fp32_weights = set()
+        if self.dtype == torch.bfloat16:
+            self.fp32_weights = {f"{name}.weight" for name, mod in self.model.named_modules()
+                                 if type(mod).__name__.endswith("RMSNorm")}
+            self.fp32_weights.update(f"model.layers.{li}.{self.spec['gate']}.weight" for li in self.moe_layers)
+        top = {k: self.store.get(k, self._weight_dtype(k), copy=True)
+               for k in self.store.weight_map if not k.startswith("model.layers.")}
         missing, unexpected = self.model.load_state_dict(top, strict=False, assign=True)
         if unexpected:
             raise RuntimeError(f"unexpected non-layer keys: {unexpected[:5]}")
@@ -211,8 +246,9 @@ class LayerStreamingTracer:
         if left:
             raise RuntimeError(f"parameters still on meta after load: {left[:5]}")
         # Router + norm weights of every MoE layer (for lookahead)
-        self.gate_w = [self.store.get(f"model.layers.{li}.{self.spec['gate']}.weight") for li in self.moe_layers]
-        self.norm_w = [self.store.get(f"model.layers.{li}.{NORM}.weight") for li in self.moe_layers]
+        self.gate_w = [self.store.get(f"model.layers.{li}.{self.spec['gate']}.weight", copy=True) for li in self.moe_layers]
+        self.norm_w = [self.store.get(f"model.layers.{li}.{NORM}.weight", copy=True) for li in self.moe_layers]
+        self.store.close()
         self.eps = float(getattr(cfg, "rms_norm_eps", 1e-6))
         self.D = lookahead
         self.m = 2 * self.k
@@ -220,6 +256,9 @@ class LayerStreamingTracer:
         self._t_layer = 0.0
         self._hooks = []
         self._install_hooks()
+
+    def _weight_dtype(self, key: str) -> torch.dtype:
+        return torch.float32 if key in self.fp32_weights else self.dtype
 
     # -- routing semantics ------------------------------------------------------------------
     def select(self, logits: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -254,17 +293,22 @@ class LayerStreamingTracer:
     def _install_hooks(self):
         for li, layer in enumerate(self.layers):
             self._hooks.append(layer.register_forward_pre_hook(self._make_load_hook(li)))
-            self._hooks.append(layer.register_forward_hook(self._make_free_hook(li)))
+            self._hooks.append(layer.register_forward_hook(self._make_free_hook(li), always_call=True))
             if li in self.moe_pos:
                 i = self.moe_pos[li]
                 self._hooks.append(layer.get_submodule(NORM).register_forward_pre_hook(self._make_norm_hook(i)))
                 self._hooks.append(layer.get_submodule(self.spec["gate"]).register_forward_pre_hook(self._make_gate_hook(i)))
+        if self.dtype == torch.bfloat16:
+            for name, mod in self.model.named_modules():
+                if f"{name}.weight" in self.fp32_weights and type(mod).__name__.endswith("RMSNorm"):
+                    self._hooks.append(mod.register_forward_pre_hook(lambda _, args: (args[0].float(),)))
+                    self._hooks.append(mod.register_forward_hook(lambda _, args, out: out.to(self.dtype)))
 
     def _make_load_hook(self, li):
         def hook(mod, args):
             t0 = time.perf_counter()
             prefix = f"model.layers.{li}."
-            sd = {k[len(prefix):]: self.store.get(k) for k in self.store.keys_with_prefix(prefix)}
+            sd = {k[len(prefix):]: self.store.get(k, self._weight_dtype(k)) for k in self.store.keys_with_prefix(prefix)}
             missing, unexpected = mod.load_state_dict(sd, strict=False, assign=True)
             if missing or unexpected:
                 raise RuntimeError(f"layer {li}: missing={missing[:4]} unexpected={unexpected[:4]}")
@@ -279,12 +323,13 @@ class LayerStreamingTracer:
     def _make_free_hook(self, li):
         def hook(mod, args, out):
             self.timing["compute_s"] += time.perf_counter() - self._t_layer
-            # release parameters only; small non-persistent buffers (rotary tables) stay resident
-            for sub in mod.modules():
-                for n, p in list(sub._parameters.items()):
-                    if p is not None and not p.is_meta:
-                        sub._parameters[n] = torch.nn.Parameter(torch.empty(p.shape, dtype=p.dtype, device="meta"),
-                                                                requires_grad=False)
+            _release_parameters(mod)
+            self.store.close()
+            if (li + 1) % 4 == 0 or li + 1 == len(self.layers):
+                gc.collect()
+                trim = _malloc_trim()
+                if trim is not None:
+                    trim(0)
         return hook
 
     def _make_norm_hook(self, i):
@@ -297,7 +342,8 @@ class LayerStreamingTracer:
                 j = i + d
                 if j >= self.L:
                     break
-                logits = _rmsnorm(h, self.norm_w[j], self.eps) @ self.gate_w[j].T
+                normalized = _rmsnorm(h, self.norm_w[j], self.eps).to(self.dtype).float()
+                logits = normalized @ self.gate_w[j].T
                 if d == 0:
                     self._d0_logits = logits
                     continue
@@ -314,12 +360,16 @@ class LayerStreamingTracer:
             logits = x @ self.gate_w[i].T
             idx, w = self.select(logits)
             self.buf.topk_idx[i, sl] = idx.numpy().astype(np.int16)
+            if self.spec["method"] != "deepseek":
+                w = w.to(args[0].dtype)
             self.buf.topk_w[i, sl] = w.float().numpy()
             # self-check: reconstructed RMSNorm+gate from the residual stream reproduces the routing
             d0 = self.select(self._d0_logits)[0]
             same = (torch.sort(d0, -1).values == torch.sort(idx, -1).values).all(-1)
             self.buf.d0_agree[0] += int(same.sum())
             self.buf.d0_agree[1] += int(n)
+            if self.dtype == torch.bfloat16:
+                return (args[0].float(), *args[1:])
         return hook
 
     # -- driver ---------------------------------------------------------------------------------
@@ -361,7 +411,7 @@ class LayerStreamingTracer:
         flat = hs.reshape(-1, H)
         tgt = torch.cat([ids[:, 1:], torch.full((B, 1), -100, dtype=ids.dtype)], 1).reshape(-1)
         for s in range(0, flat.shape[0], chunk_tokens):
-            lg = (flat[s:s + chunk_tokens].float() @ W.T) / scale
+            lg = ((flat[s:s + chunk_tokens].to(W.dtype) @ W.T) / scale).float()
             top1 = lg.argmax(-1)
             t = tgt[s:s + chunk_tokens]
             valid = t >= 0
@@ -376,6 +426,7 @@ class LayerStreamingTracer:
         for h in self._hooks:
             h.remove()
         self._hooks.clear()
+        self.store.close()
 
 
 def model_shape_info(cfg, spec, E, k, n_moe_layers) -> dict:
@@ -392,7 +443,8 @@ def model_shape_info(cfg, spec, E, k, n_moe_layers) -> dict:
 
 
 def collect(model: str, domains: dict[str, int], seq_len: int, batch_seqs: int, lookahead: int,
-            compute_logits: bool, max_batches: int | None, threads: int | None) -> tuple[RoutingTrace, dict]:
+            compute_logits: bool, max_batches: int | None, threads: int | None,
+            dtype: str = "fp32") -> tuple[RoutingTrace, dict]:
     from transformers import AutoTokenizer
     model_dir, rev = resolve_model_dir(model)
     tok = AutoTokenizer.from_pretrained(model_dir)
@@ -402,7 +454,7 @@ def collect(model: str, domains: dict[str, int], seq_len: int, batch_seqs: int, 
         seqs += s
         dom += [d] * len(s)
         log(f"corpus {d}: {len(s)} x {seq_len} tokens")
-    tracer = LayerStreamingTracer(model_dir, lookahead=lookahead, threads=threads)
+    tracer = LayerStreamingTracer(model_dir, lookahead=lookahead, threads=threads, dtype=dtype)
     log(f"model {model}: arch={tracer.cfg.model_type} moe_layers={tracer.L}/{len(tracer.layers)} "
         f"E={tracer.E} k={tracer.k} threads={torch.get_num_threads()}")
     t0 = time.perf_counter()
@@ -413,7 +465,7 @@ def collect(model: str, domains: dict[str, int], seq_len: int, batch_seqs: int, 
     tr = RoutingTrace(model, tracer.cfg.model_type, tracer.E, tracer.k, tracer.moe_layers, b.topk_idx, offs,
                       dom[:len(lens)], b.topk_w, b.lookahead, b.top1 if compute_logits else None,
                       b.nll if compute_logits else None,
-                      meta={"revision": rev, "seq_len": seq_len})
+                      meta={"revision": rev, "seq_len": seq_len, "dtype": dtype})
     info = {
         "revision": rev, "arch": tracer.cfg.model_type,
         "shape": model_shape_info(tracer.cfg, tracer.spec, tracer.E, tracer.k, tracer.L),
