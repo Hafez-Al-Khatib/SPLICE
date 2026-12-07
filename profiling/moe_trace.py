@@ -409,7 +409,7 @@ class LayerStreamingTracer:
         flat = hs.reshape(-1, H)
         tgt = torch.cat([ids[:, 1:], torch.full((B, 1), -100, dtype=ids.dtype)], 1).reshape(-1)
         for s in range(0, flat.shape[0], chunk_tokens):
-            lg = (flat[s:s + chunk_tokens].to(W.dtype) @ W.T).float() / scale
+            lg = ((flat[s:s + chunk_tokens].to(W.dtype) @ W.T) / scale).float()
             top1 = lg.argmax(-1)
             t = tgt[s:s + chunk_tokens]
             valid = t >= 0

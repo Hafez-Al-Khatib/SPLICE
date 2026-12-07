@@ -47,6 +47,21 @@ TINY = {
 
 @unittest.skipIf(torch is None, "torch/transformers not installed")
 class LayerStreamingTests(unittest.TestCase):
+    def test_bf16_granite_logits_scale_before_fp32_nll(self):
+        import moe_trace
+        cfg = AutoConfig.for_model("granitemoe", **{**COMMON, **TINY["granitemoe"]})
+        ref = AutoModelForCausalLM.from_config(cfg, attn_implementation="sdpa").to(torch.bfloat16).eval()
+        ids = torch.tensor([[1, 2, 3, 4]])
+        with tempfile.TemporaryDirectory() as tmp, torch.inference_mode():
+            ref.save_pretrained(tmp, safe_serialization=True)
+            tracer = moe_trace.LayerStreamingTracer(Path(tmp), dtype="bf16")
+            tracer.trace([ids[0].numpy()], batch_seqs=1)
+            hidden = tracer.model.model(input_ids=ids, use_cache=False).last_hidden_state
+            logits = ref.lm_head(hidden) / ref.config.logits_scaling
+            expected = -logits.float().log_softmax(-1)[0, :-1].gather(1, ids[:, 1:].T).squeeze(1)
+            np.testing.assert_array_equal(tracer.buf.nll[:-1], expected.numpy())
+            tracer.close()
+
     def test_bf16_qwen3_routes_in_fp32_and_releases_layers(self):
         import moe_trace
         cfg = AutoConfig.for_model("qwen3_moe", **{**COMMON, **TINY["qwen3_moe"]})
