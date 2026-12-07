@@ -24,6 +24,7 @@ import sys
 import tempfile
 import threading
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
@@ -64,6 +65,40 @@ class TimingStreamer(ov_genai.StreamerBase):
 
     def end(self) -> None:
         pass
+
+
+def inspect_ov_xml(model_dir: Path) -> dict:
+    """Extract NNCF weight_compression metadata from openvino_model.xml if present."""
+    xml_path = model_dir / "openvino_model.xml"
+    if not xml_path.exists():
+        return {}
+    try:
+        # Read rt_info block (small, located near EOF) without parsing gigabytes of nodes
+        with open(xml_path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            sz = fh.tell()
+            fh.seek(max(0, sz - 65536))
+            tail = fh.read().decode("utf-8", errors="ignore")
+        idx = tail.find("<rt_info>")
+        if idx < 0:
+            return {}
+        end = tail.find("</rt_info>", idx)
+        if end < 0:
+            return {}
+        root = ET.fromstring(tail[idx:end + len("</rt_info>")])
+        wc = root.find(".//weight_compression")
+        if wc is None:
+            return {}
+        info = dict(wc.attrib)
+        for child in wc:
+            info[child.tag] = child.attrib.get("value", dict(child.attrib))
+        return info
+    except Exception as e:
+        return {"parse_error": str(e)}
+
+
+def dir_bytes(path: Path) -> int:
+    return sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
 
 
 def summarize_ms(vals: list[float]) -> dict:
@@ -207,6 +242,7 @@ def benchmark_device(model_dir: Path, device: str, tokens: int, npu_max_prompt: 
             "steady_decode_tok_s": r["steady_decode_tok_s"],
             "itl_summary_ms": summarize_ms(r["itl_ms"]),
             "ov_perf_metrics": om,
+            "text_preview": r["text_preview"] if idx == 0 else None,
         })
 
     # Short generate() calls with max_new_tokens = K. Each call starts from a fresh prompt, so its
@@ -267,7 +303,7 @@ def concurrent_worker_proc(args) -> int:
     go_file = Path(args.worker_go_file)
     ready_file = Path(args.worker_ready_file)
     out_file = Path(args.worker_out_file)
-    pipe, load_s, _ = make_pipeline(model_dir, dev, cache_dir, args.npu_max_prompt, args.npu_min_resp)
+    pipe, load_s, _ = make_pipeline(model_dir, dev, cache_dir, args.npu_max_prompt, args.npu_min_resp, args.npu_turbo)
     _ = run_single_prompt(pipe, PROMPTS[0], 16)
     ready_file.write_text("ready\n")
     while not go_file.exists():
@@ -293,15 +329,16 @@ def concurrent_worker_proc(args) -> int:
     return 0
 
 
-def test_inprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_max_prompt: int, npu_min_resp: int) -> dict:
+def test_inprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_max_prompt: int, npu_min_resp: int,
+                               npu_turbo: bool = False) -> dict:
     log("[concurrency:in-process] loading NPU and GPU pipelines in same process ...")
     c_npu = run_dir("ov_cache") / "shared_npu"
     c_gpu = run_dir("ov_cache") / "shared_gpu"
     c_npu.mkdir(parents=True, exist_ok=True)
     c_gpu.mkdir(parents=True, exist_ok=True)
     try:
-        p_npu, _, _ = make_pipeline(model_dir, "NPU", c_npu, npu_max_prompt, npu_min_resp)
-        p_gpu, _, _ = make_pipeline(model_dir, "GPU", c_gpu, npu_max_prompt, npu_min_resp)
+        p_npu, _, _ = make_pipeline(model_dir, "NPU", c_npu, npu_max_prompt, npu_min_resp, npu_turbo)
+        p_gpu, _, _ = make_pipeline(model_dir, "GPU", c_gpu, npu_max_prompt, npu_min_resp, False)
         _ = run_single_prompt(p_npu, PROMPTS[0], 16)
         _ = run_single_prompt(p_gpu, PROMPTS[0], 16)
     except Exception as e:
@@ -342,7 +379,8 @@ def test_inprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_max_
     return {"supported": True, "reps": reps, "tokens": tokens, "results": results}
 
 
-def test_multiprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_max_prompt: int, npu_min_resp: int) -> dict:
+def test_multiprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_max_prompt: int, npu_min_resp: int,
+                                  npu_turbo: bool = False) -> dict:
     log("[concurrency:multi-process] launching synchronized NPU and GPU worker processes ...")
     with tempfile.TemporaryDirectory(dir=str(run_dir())) as td:
         tmp = Path(td)
@@ -372,7 +410,7 @@ def test_multiprocess_concurrency(model_dir: Path, tokens: int, reps: int, npu_m
                 "--concurrent-reps", str(reps),
                 "--npu-max-prompt", str(npu_max_prompt),
                 "--npu-min-resp", str(npu_min_resp),
-            ]
+            ] + (["--npu-turbo"] if npu_turbo and dev == "NPU" else [])
             with open(ef, "w") as ferr:
                 procs[dev] = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=ferr, text=True)
 
@@ -487,17 +525,18 @@ def main(argv=None) -> int:
     inproc = {}
     multiproc = {}
     if args.concurrent_reps > 0 and "NPU" in req_devs and "GPU" in req_devs and "NPU" in avail and "GPU" in avail:
-        inproc = test_inprocess_concurrency(model_dir, args.tokens, args.concurrent_reps, args.npu_max_prompt, args.npu_min_resp)
+        inproc = test_inprocess_concurrency(model_dir, args.tokens, args.concurrent_reps, args.npu_max_prompt, args.npu_min_resp, args.npu_turbo)
         inproc["retention"] = retention_ratios(solo, inproc)
-        multiproc = test_multiprocess_concurrency(model_dir, args.tokens, args.concurrent_reps, args.npu_max_prompt, args.npu_min_resp)
+        multiproc = test_multiprocess_concurrency(model_dir, args.tokens, args.concurrent_reps, args.npu_max_prompt, args.npu_min_resp, args.npu_turbo)
         multiproc["retention"] = retention_ratios(solo, multiproc)
 
     payload = {
         "status": "ok" if "NPU" in solo and "itl_ms" in solo["NPU"] else "partial",
         "model": {
-            "repo_id": fetch_info.get("repo_id", DEFAULT_MODEL_NAME),
+            "repo_id": fetch_info.get("repo_id", model_dir.name),
             "revision": fetch_info.get("revision"),
-            "bytes_on_disk": fetch_info.get("bytes_on_disk"),
+            "bytes_on_disk": fetch_info.get("bytes_on_disk") or dir_bytes(model_dir),
+            "weight_compression": inspect_ov_xml(model_dir),
             "local_dir": str(model_dir),
         },
         "openvino_runtime": {
