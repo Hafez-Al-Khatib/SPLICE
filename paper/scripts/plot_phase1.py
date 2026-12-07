@@ -22,6 +22,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _results import candidates, latest  # noqa: E402
 SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]
 MARKERS = ["o", "s", "D", "^", "v"]
@@ -64,11 +66,11 @@ def main(argv: list[str]) -> int:
     if argv:
         path = Path(argv[0])
     else:
-        cands = [f for f in sorted(glob.glob(str(ROOT / "results/raw/phase1_moe_locality_*.json"))) if "dryrun" not in f]
-        if not cands:
+        pick = latest(str(ROOT / "results/raw/phase1_moe_locality_*.json"), exclude=("dryrun",))
+        if not pick:
             print("no non-dry-run phase1 results", file=sys.stderr)
             return 1
-        path = Path(cands[-1])
+        path = pick[0]
     d = json.loads(path.read_text())
     res = d["results"]
     name = d["model"]["name"]

@@ -130,7 +130,8 @@ prompts, argmax agreement with Ollama is 98.96% and the mean log-prob error is 0
 
 ```bash
 # H1 — Native Level Zero compute-kernel zero-copy probe (32 MiB IoRing DMA -> zeMemAllocShared -> Arc 140T kernel)
-# The probes take only <pattern file> [--json PATH] (16 x 2 MiB blocks and 10 warm passes are fixed).
+# Arguments: <pattern file> [--json PATH] [--trials N] (16 x 2 MiB blocks and 10 warm passes are fixed;
+# --trials N adds N fresh-buffer vs reused-buffer cold/warm trials, as in the 2026-12-01 n = 30 run).
 # 1) write a pattern file and keep it (bounded sweep; 1 GiB is enough)
 build/bench/Release/bench_nvme_usm.exe --file <run_dir>/splice_pattern_1g.bin --file-gib 1 --keep-file --quick --no-l0
 # 2) probe (set ZE_ENABLE_VALIDATION_LAYER=1 ZE_ENABLE_PARAMETER_VALIDATION=1 to check the L0 ABI subset)
@@ -148,11 +149,29 @@ python -I benchmarks/run_benchmarks.py --sycl-json <run_dir>/sycl_probe.json
 .venv/Scripts/python.exe -I benchmarks/npu/bench_npu_draft.py --devices NPU --tokens 64 --burst-trials 4 --npu-max-prompt 128 --npu-min-resp 64 --npu-turbo --tag npu_shortctx_turbo
 
 # H3 — Linux io_uring verification; the script takes no arguments and detects WSL2 vs bare metal itself.
-# Output: phase2_linux_iouring_functional_{wsl2,linux_native}_*.json (paper scripts do not read these yet).
+# Output: phase2_linux_iouring_functional_{wsl2,linux_native}_*.json. WSL2 files are functional only and are skipped by
+# the paper scripts; plot a bare-metal file with: python -I paper/scripts/plot_phase2.py <linux_native json>.
 bash benchmarks/linux/run_linux_iouring.sh
 ```
 
+### D.3 Stage-1 simulations (2026-12-01; traces from D.1 and the Phase-1 runs, no new hardware)
+
+```bash
+# 1) per-position draft confidence for Qwen1.5-MoE (rebuilds the evaluation sequences; aborts unless alpha reproduces)
+python -I profiling/draft_confidence.py <run_dir>/traces/Qwen_Qwen1.5-MoE-A2.7B_<utc>.npz --draft Qwen/Qwen2.5-0.5B --expect-alpha 0.75408
+# 2) Gate 1 with capacity in units of k (all three models)
+python -I profiling/stage1_analysis.py gate <gemma trace> <granite trace> <qwen trace>
+# 3) prefetch staging ring vs LRU vs naive prefetch (one model per call)
+python -I profiling/stage1_analysis.py staging <trace>
+# 4) acceptance-aware speculation, adaptive K and causal truncation (real drafts for Qwen; iid alphas otherwise)
+python -I profiling/stage1_analysis.py spec <qwen trace> --draft <run_dir>/traces/Qwen_Qwen1.5-MoE-A2.7B_<utc>_draft.npz
+python -I profiling/stage1_analysis.py spec <gemma or granite trace>
+```
+
+Outputs: `phase1_draft_confidence_*`, `stage1_gate_all_*`, `stage1_staging_*`, `stage1_spec_*` in `results/raw/`.
+I/O times in the spec and staging summaries are a *model* (Phase-2 fit, IQ2_XXS-sized experts).
+
 ## E. Known deviations from the charter
-1. **Windows-first + WSL2 functional `io_uring`.** All paper-eligible Phase 2 I/O numbers remain Windows (`IoRing`/`IOCP`) until a bare-metal Ubuntu 24.04 boot runs `benchmarks/linux/run_linux_iouring.sh` (it detects bare metal itself) and the Phase 2 paper scripts learn to read its `phase2_linux_iouring_functional_linux_native_*` output. WSL2 `Ubuntu-24.04` functionally verifies the `liburing` build, `io_uring` async SQ/CQ path, and data-integrity checks (`virtualized_io: true`, `paper_timing_eligible: false`).
+1. **Windows-first + WSL2 functional `io_uring`.** All paper-eligible Phase 2 I/O numbers remain Windows (`IoRing`/`IOCP`) until a bare-metal Ubuntu 24.04 boot runs `benchmarks/linux/run_linux_iouring.sh` (it detects bare metal itself) (`plot_phase2.py` accepts that file as an argument since 2026-12-01). WSL2 `Ubuntu-24.04` functionally verifies the `liburing` build, `io_uring` async SQ/CQ path, and data-integrity checks (`virtualized_io: true`, `paper_timing_eligible: false`).
 2. **Gate-2 compute zero-copy closed natively; `icpx` & OpenVINO RemoteTensor pending.** Gate-2 GPU compute-kernel zero-copy verification is closed on Windows by `l0_usm_kernel_probe.exe` (Arc 140T native Zebin via `OpenCL.dll` + `zeModuleCreate` reading `IoRing`-DMA-written `zeMemAllocShared` pages, with 1-bit corruption self-test); `sycl_usm_probe.cpp` is ready for `icpx` once UAC completes. OpenVINO NPU draft latency and NPU+iGPU concurrency are verified via `.venv/`; explicit NPU `RemoteTensor` zero-copy remains future work.
 3. **Commit provenance.** Pre-commit Phase 1/2 runs from 2026-11-27 carry `git.commit = null`; all new 2026-11-30 runs (`phase2_l0_kernel_probe_*`, `phase0_npu_draft_*`, `phase2_linux_iouring_functional_*`) carry exact non-null `git.commit`, `branch`, `dirty: false`, and per-file `sha256`.

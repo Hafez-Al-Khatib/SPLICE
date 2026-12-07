@@ -19,9 +19,12 @@ using namespace splice;
 
 struct Model { const char* name; int H, E, k, L; };
 
+// Fixed-size per-token scratch (top-k lists). Checked for every model in main(); larger k needs a bigger bound.
+constexpr int kMaxK = 32;
+
 static inline void topk_insert(const float* v, int n, int k, int* out) {
-  float best[32];
-  int idx[32];
+  float best[kMaxK];
+  int idx[kMaxK];
   int m = 0;
   for (int j = 0; j < n; ++j) {
     float x = v[j];
@@ -67,6 +70,19 @@ static inline __m256 load_w8(const void* Wv, size_t off) {
     return _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(b));
   }
 }
+template <WFmt F>
+static inline float load_w1(const void* Wv, size_t off) {
+  if constexpr (F == WFmt::F32) {
+    return static_cast<const float*>(Wv)[off];
+  } else if constexpr (F == WFmt::BF16) {
+    const uint32_t u = (uint32_t)static_cast<const uint16_t*>(Wv)[off] << 16;
+    float f;
+    std::memcpy(&f, &u, 4);
+    return f;
+  } else {
+    return (float)static_cast<const int8_t*>(Wv)[off];
+  }
+}
 // Compile-time K tokens x U-way unroll over h: K*U independent accumulators stay in YMM registers and break
 // the FMA dependency chain (U chosen so that K*U ~= 8). Each weight vector is converted once, used K times.
 template <WFmt F, int K, int U>
@@ -76,7 +92,8 @@ static void router_gemv_k(const void* Wv, const float* scale, int E, int H, cons
     for (int t = 0; t < K; ++t)
       for (int u = 0; u < U; ++u) acc[t][u] = _mm256_setzero_ps();
     const size_t row = (size_t)e * H;
-    for (int h = 0; h < H; h += 8 * U) {
+    const int Hv = H - H % (8 * U);  // vectorised part; the remainder (H not a multiple of 8U) is done in scalar code
+    for (int h = 0; h < Hv; h += 8 * U) {
       for (int u = 0; u < U; ++u) {
         const __m256 wv = load_w8<F>(Wv, row + h + 8 * u);
         for (int t = 0; t < K; ++t)
@@ -87,13 +104,15 @@ static void router_gemv_k(const void* Wv, const float* scale, int E, int H, cons
     for (int t = 0; t < K; ++t) {
       __m256 a = acc[t][0];
       for (int u = 1; u < U; ++u) a = _mm256_add_ps(a, acc[t][u]);
-      out[(size_t)t * E + e] = hsum256(a) * s;
+      float tail = 0.f;
+      for (int h = Hv; h < H; ++h) tail += load_w1<F>(Wv, row + h) * X[(size_t)t * H + h];
+      out[(size_t)t * E + e] = (hsum256(a) + tail) * s;
     }
   }
 }
 template <WFmt F>
 static void router_gemv_f(const void* Wv, const float* scale, int E, int H, const float* X, int K, float* out) {
-  switch (K) {  // H must be a multiple of 64 (2048, 2816 are)
+  switch (K) {  // any H; multiples of 64 (2048, 2816) take the fully vectorised path
     case 1: router_gemv_k<F, 1, 8>(Wv, scale, E, H, X, out); break;
     case 4: router_gemv_k<F, 4, 2>(Wv, scale, E, H, X, out); break;
     case 8: router_gemv_k<F, 8, 1>(Wv, scale, E, H, X, out); break;
@@ -138,8 +157,41 @@ static std::string pin_to_performance_cores() {
 #endif
 }
 
+// Self-test for shapes the timed models do not cover: H not a multiple of the vector width (scalar tail)
+// and E > 128 (multi-word expert bitmasks). Returns false on mismatch.
+static bool self_test() {
+  std::mt19937 rng(11);
+  std::normal_distribution<float> nd(0.f, 1.f);
+  const int E = 256, H = 1000, k = 8;
+  std::vector<float> W((size_t)E * H), X((size_t)4 * H), out((size_t)4 * E);
+  for (auto& w : W) w = nd(rng);
+  for (auto& x : X) x = nd(rng);
+  for (int K : {1, 4}) {
+    router_gemv(WFmt::F32, W.data(), nullptr, E, H, X.data(), K, out.data());
+    for (int t = 0; t < K; ++t)
+      for (int e = 0; e < E; ++e) {
+        double ref = 0;
+        for (int h = 0; h < H; ++h) ref += (double)W[(size_t)e * H + h] * X[(size_t)t * H + h];
+        if (std::fabs(ref - out[(size_t)t * E + e]) > 1e-3 * (1 + std::fabs(ref))) return false;
+      }
+  }
+  // bitmask union over 4 words: experts 3, 64, 130, 255 (+ a duplicate) -> 4 distinct, 2 of them resident
+  std::vector<uint64_t> need((E + 63) / 64, 0), res((E + 63) / 64, 0);
+  int ids[kMaxK] = {3, 64, 130, 255, 3, 64, 130, 255};
+  for (int i = 0; i < k; ++i) need[ids[i] >> 6] |= 1ull << (ids[i] & 63);
+  res[1] = 1ull;           // expert 64
+  res[3] = 1ull << 63;     // expert 255
+  int distinct = 0, misses = 0;
+  for (size_t w = 0; w < need.size(); ++w) { distinct += popcount64(need[w]); misses += popcount64(need[w] & ~res[w]); }
+  return distinct == 4 && misses == 2;
+}
+
 int main(int argc, char** argv) {
   int steps = argc > 1 ? std::atoi(argv[1]) : 400;
+  if (!self_test()) {
+    std::fprintf(stderr, "self-test FAILED (scalar tail or multi-word bitmask)\n");
+    return 3;
+  }
   const std::string placement = pin_to_performance_cores();
   std::printf("thread placement: %s\n", placement.c_str());
   const Model models[] = {{"granite-3.1-1b-a400m", 1024, 32, 8, 24},
@@ -150,24 +202,35 @@ int main(int argc, char** argv) {
   const int Ks[] = {1, 4, 5, 8};
   std::mt19937 rng(7);
   std::normal_distribution<float> nd(0.f, 1.f);
+  // Anti-dead-code sink: results feed it so the optimiser cannot drop the timed work. The exit code tests it
+  // against an arbitrary value only so that it is "used"; it is not an error check.
   volatile int sink = 0;
   Json J;
   J.obj().kv("schema", "splice-telemetry/1").kv("kind", "control_plane_cpp").kv("cpu", cpu_brand())
       .kv("budget_us_per_layer", 200.0).kv("threads", 1).kv("thread_placement", placement).arr("results");
   std::printf("%-22s %2s | %-28s | %-28s\n", "model", "K", "full step per layer (us)", "lookup-only per layer (us)");
   for (const Model& M : models) {
+    if (M.k > kMaxK || M.k > M.E) {
+      std::fprintf(stderr, "model %s: k=%d exceeds kMaxK=%d or E=%d\n", M.name, M.k, kMaxK, M.E);
+      return 2;
+    }
+  }
+  for (const Model& M : models) {
+    const int nw = (M.E + 63) / 64;  // 64-bit words per expert bitmask (any E)
     std::vector<float> W((size_t)M.L * M.E * M.H), P((size_t)M.L * M.E * M.E);
     for (auto& w : W) w = nd(rng) * 0.02f;
     for (auto& p : P) p = (float)(rng() % 1000) / 1000.f;
-    std::vector<std::array<uint64_t, 2>> resident(M.L);
-    for (auto& r : resident) { r[0] = rng() | ((uint64_t)rng() << 32); r[1] = rng() | ((uint64_t)rng() << 32); r[0] &= r[0] >> 1; r[1] &= r[1] >> 1; }
+    std::vector<std::vector<uint64_t>> resident(M.L, std::vector<uint64_t>(nw));
+    for (auto& r : resident)
+      for (auto& wd : r) { wd = rng() | ((uint64_t)rng() << 32); wd &= wd >> 1; }
     for (int K : Ks) {
       std::vector<float> X((size_t)K * M.H), logits((size_t)K * M.E), score(M.E);
       for (auto& x : X) x = nd(rng);
       std::vector<double> full, lookup;
       full.reserve((size_t)steps * M.L);
       lookup.reserve((size_t)steps * M.L);
-      int ids[32], pred[32];
+      int ids[kMaxK], pred[kMaxK];
+      std::vector<uint64_t> need(nw);
       for (int s = 0; s < steps; ++s) {
         for (int l = 0; l < M.L; ++l) {
           const float* Wl = &W[(size_t)l * M.E * M.H];
@@ -183,14 +246,14 @@ int main(int argc, char** argv) {
             }
           }
           const uint64_t t1 = now_ns();
-          uint64_t need[2] = {0, 0};
+          std::fill(need.begin(), need.end(), 0ull);
           for (int t = 0; t < K; ++t) {
             topk_insert(&logits[(size_t)t * M.E], M.E, M.k, ids);
             for (int i = 0; i < M.k; ++i) need[ids[i] >> 6] |= 1ull << (ids[i] & 63);
           }
           std::fill(score.begin(), score.end(), 0.f);
           const float* Pl = &P[(size_t)l * M.E * M.E];
-          for (int w = 0; w < 2; ++w)
+          for (int w = 0; w < nw; ++w)
             for (uint64_t b = need[w]; b; b &= b - 1) {
 #if defined(_MSC_VER)
               unsigned long bit; _BitScanForward64(&bit, b);
@@ -201,8 +264,8 @@ int main(int argc, char** argv) {
               for (int j = 0; j < M.E; ++j) score[j] += row[j];
             }
           topk_insert(score.data(), M.E, M.k, pred);
-          const uint64_t miss0 = need[0] & ~resident[l][0], miss1 = need[1] & ~resident[l][1];
-          const int misses = popcount64(miss0) + popcount64(miss1);
+          int misses = 0;
+          for (int w = 0; w < nw; ++w) misses += popcount64(need[w] & ~resident[l][w]);
           const uint64_t t2 = now_ns();
           sink = sink + misses + pred[0];
           full.push_back((t2 - t0) / 1e3);
@@ -267,7 +330,7 @@ int main(int argc, char** argv) {
         const int l = tr % M.L;
         for (auto& x : X) x = nd(rng);
         router_gemv(WFmt::F32, W.data() + (size_t)l * M.E * M.H, nullptr, M.E, M.H, X.data(), 1, lf.data());
-        int ref[32], got[32];
+        int ref[kMaxK], got[kMaxK];
         topk_insert(lf.data(), M.E, M.k, ref);
         std::sort(ref, ref + M.k);
         for (int f = 1; f < 3; ++f) {

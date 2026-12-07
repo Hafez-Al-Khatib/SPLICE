@@ -23,6 +23,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _results import candidates, latest  # noqa: E402
 SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]  # validated: adjacent CVD dE 9.1, normal 19.6
 MARKERS = ["o", "s", "D", "^", "v"]
@@ -53,11 +55,17 @@ def legend(ax, **kw):
 
 
 def main() -> int:
-    files = sorted(glob.glob(str(ROOT / "results/raw/phase2_nvme_usm_*.json")))
-    if not files:
-        print("no phase2 results", file=sys.stderr)
-        return 1
-    d = json.loads(Path(files[-1]).read_text())["bench"]
+    if len(sys.argv) > 1:  # explicit file, e.g. a bare-metal Linux phase2_linux_iouring_functional_linux_native_*.json
+        d = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["bench"]
+    else:
+        pick = latest(str(ROOT / "results/raw/phase2_nvme_usm_*.json"))
+        if not pick:
+            print("no phase2 results", file=sys.stderr)
+            return 1
+        d = pick[1]["bench"]
+    backends = {r.get("backend") for r in d["stream"]}
+    backend = "ioring" if "ioring" in backends else "io_uring"   # Windows sweep, else Linux
+    dest = "usm_shared" if any(r.get("dest") == "usm_shared" for r in d["stream"]) else "host"
     plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans", "sans-serif"]
     out = ROOT / "docs" / "figures"
     out.mkdir(parents=True, exist_ok=True)
@@ -65,7 +73,7 @@ def main() -> int:
     # Figure 1: throughput and latency vs QD (ioring -> usm_shared, random 4 KiB-aligned offsets)
     blocks = [(2097152, "2 MiB"), (2232320, "2.13 MiB (IQ2 expert)"), (4194304, "4 MiB"),
               (4866048, "4.64 MiB (Q4_K expert)"), (8388608, "8 MiB")]
-    rows = [r for r in d["stream"] if r.get("backend") == "ioring" and r.get("dest") == "usm_shared" and r.get("pattern") == "rand"]
+    rows = [r for r in d["stream"] if r.get("backend") == backend and r.get("dest") == dest and r.get("pattern") == "rand"]
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.8), dpi=150)
     fig.patch.set_facecolor(SURFACE)
     for i, (b, name) in enumerate(blocks):

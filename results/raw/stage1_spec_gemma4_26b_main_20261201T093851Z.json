@@ -1,0 +1,2887 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "stage1_spec",
+ "created_utc": "2026-12-01T09:38:41+00:00",
+ "git": {
+  "commit": "c743ec5230fe9dab08c962a9af275130e65571fc",
+  "branch": "main",
+  "dirty": true,
+  "source_sha256": {
+   "profiling/stage1_analysis.py": "8eaca05e6851b09ddff6640c836d6a8466870f28ca44c27181bc749dc87e81c2",
+   "profiling/spec_sim.py": "3ac5981b00b6c0c4d7b3fe123822b0d212da706c1a0aecb5f6744ea4aabc9e4e",
+   "profiling/moe_analysis.py": "e3072bff26017e9431068ab2b3d9aef9dd19f99089f55e5bc59783c67008e78a"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "stage1_analysis.py spec ~\\AppData\\Local\\Temp/splice_runs/traces/gemma4_26b_main.npz --alphas 0.754 0.9",
+ "status": "ok",
+ "analysis": "spec",
+ "model": "gemma4-26b-a4b-q4km",
+ "trace_file": "gemma4_26b_main.npz",
+ "shape_source": "phase1_moe_locality_gemma4-26b-a4b-q4km_chatcalib_20261127T021832Z.json",
+ "eval_tokens": 16384,
+ "bytes_per_expert_iq2": 1536000,
+ "io_model": {
+  "t0_s": 0.00040589632875280557,
+  "bw_Bps": 5173876248.800237
+ },
+ "overheads_ms": [
+  0.0,
+  5.0,
+  10.0,
+  20.0
+ ],
+ "capacities": {
+  "cap20": {
+   "C": 26,
+   "C_over_k": 3.25,
+   "alpha1_fixed": {
+    "K1": {
+     "policy": "fixed",
+     "K": 1,
+     "theta": null,
+     "capacity": 26,
+     "tokens": 16384,
+     "windows": 16384,
+     "tokens_per_window": 1.0,
+     "fetches_per_token": 53.74652099609375,
+     "rounds_per_token": 22.4564208984375,
+     "io_ms_per_token": 25.071034236596887,
+     "time_ms_per_token_with_overhead": 25.071034236596887,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "1": 16384
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 25.071034236596887,
+      "5ms": 30.071034236596887,
+      "10ms": 35.07103423659689,
+      "20ms": 45.07103423659689
+     }
+    },
+    "K2": {
+     "policy": "fixed",
+     "K": 2,
+     "theta": null,
+     "capacity": 26,
+     "tokens": 16384,
+     "windows": 8192,
+     "tokens_per_window": 2.0,
+     "fetches_per_token": 51.61151123046875,
+     "rounds_per_token": 13.47882080078125,
+     "io_ms_per_token": 20.793226026880916,
+     "time_ms_per_token_with_overhead": 20.793226026880916,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "2": 8192
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 20.793226026880916,
+      "5ms": 23.293226026880916,
+      "10ms": 25.793226026880916,
+      "20ms": 30.793226026880916
+     }
+    },
+    "K3": {
+     "policy": "fixed",
+     "K": 3,
+     "theta": null,
+     "capacity": 26,
+     "tokens": 16384,
+     "windows": 5472,
+     "tokens_per_window": 2.9941520467836256,
+     "fetches_per_token": 49.72235107421875,
+     "rounds_per_token": 9.52777099609375,
+     "io_ms_per_token": 18.628662990961743,
+     "time_ms_per_token_with_overhead": 18.628662990961743,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "2": 32,
+      "3": 5440
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 18.628662990961743,
+      "5ms": 20.298584865961743,
+      "10ms": 21.968506740961743,
+      "20ms": 25.308350490961743
+     }
+    },
+    "K4": {
+     "policy": "fixed",
+     "K": 4,
+     "theta": null,
+     "capacity": 26,
+     "tokens": 16384,
+     "windows": 4096,
+     "tokens_per_window": 4.0,
+     "fetches_per_token": 48.07855224609375,
+     "rounds_per_token": 7.3004150390625,
+     "io_ms_per_token": 17.236582864275515,
+     "time_ms_per_token_with_overhead": 17.236582864275515,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "4": 4096
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 17.236582864275515,
+      "5ms": 18.486582864275515,
+      "10ms": 19.736582864275515,
+      "20ms": 22.236582864275515
+     }
+    },
+    "K5": {
+     "policy": "fixed",
+     "K": 5,
+     "theta": null,
+     "capacity": 26,
+     "tokens": 16384,
+     "windows": 3296,
+     "tokens_per_window": 4.970873786407767,
+     "fetches_per_token": 46.513916015625,
+     "rounds_per_token": 5.937744140625,
+     "io_ms_per_token": 16.218976708557655,
+     "time_ms_per_token_with_overhead": 16.218976708557655,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "2": 32,
+      "5": 3264
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 16.218976708557655,
+      "5ms": 17.224836083557655,
+      "10ms": 18.230695458557655,
+      "20ms": 20.242414208557655
+     }
+    }
+   },
+   "calib_io_s_per_window": {
+    "1": 0.02733583302317042,
+    "2": 0.04515831701348298,
+    "3": 0.06070257829728983,
+    "4": 0.07521422379926818,
+    "5": 0.08832827845241366
+   },
+   "iid0.754_optimistic": {
+    "rejected_draft_routing": "correct token's routing (optimistic)",
+    "fixed": {
+     "K1": {
+      "policy": "fixed",
+      "K": 1,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 16384,
+      "tokens_per_window": 1.0,
+      "fetches_per_token": 53.74652099609375,
+      "rounds_per_token": 22.4564208984375,
+      "io_ms_per_token": 25.071034236596887,
+      "time_ms_per_token_with_overhead": 25.071034236596887,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0,
+      "kept_positions_hist": {
+       "1": 16384
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 25.071034236596887,
+       "5ms": 30.071034236596887,
+       "10ms": 35.07103423659689,
+       "20ms": 45.07103423659689
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0,
+       "rounds_per_token": 0.0,
+       "io_ms_per_token": 0.0
+      }
+     },
+     "K2": {
+      "policy": "fixed",
+      "K": 2,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 9347,
+      "tokens_per_window": 1.7528618808173746,
+      "fetches_per_token": 51.86456298828125,
+      "rounds_per_token": 14.72021484375,
+      "io_ms_per_token": 21.37222832050482,
+      "time_ms_per_token_with_overhead": 21.37222832050482,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.13995361328125,
+      "kept_positions_hist": {
+       "1": 17,
+       "2": 9330
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 21.37222832050482,
+       "5ms": 24.22470634784857,
+       "10ms": 27.07718437519232,
+       "20ms": 32.78214042987982
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.03501543863554035,
+       "rounds_per_token": -0.34449862200551196,
+       "io_ms_per_token": -0.14753304076673535
+      }
+     },
+     "K3": {
+      "policy": "fixed",
+      "K": 3,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 7059,
+      "tokens_per_window": 2.3210086414506303,
+      "fetches_per_token": 50.43145751953125,
+      "rounds_per_token": 11.535400390625,
+      "io_ms_per_token": 19.65406911989655,
+      "time_ms_per_token_with_overhead": 19.65406911989655,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.28936767578125,
+      "kept_positions_hist": {
+       "1": 18,
+       "2": 16,
+       "3": 7025
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 19.65406911989655,
+       "5ms": 21.8083049597403,
+       "10ms": 23.96254079958405,
+       "20ms": 28.27101247927155
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.06167959181587657,
+       "rounds_per_token": -0.4863206188200888,
+       "io_ms_per_token": -0.21606468506963472
+      }
+     },
+     "K4": {
+      "policy": "fixed",
+      "K": 4,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 5976,
+      "tokens_per_window": 2.7416331994645247,
+      "fetches_per_token": 49.376953125,
+      "rounds_per_token": 9.85772705078125,
+      "io_ms_per_token": 18.660050559624093,
+      "time_ms_per_token_with_overhead": 18.660050559624093,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.454345703125,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 13,
+       "3": 11,
+       "4": 5939
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 18.660050559624093,
+       "5ms": 20.483781028374093,
+       "10ms": 22.307511497124093,
+       "20ms": 25.954972434624093
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.08129954814026619,
+       "rounds_per_token": -0.561028576398515,
+       "io_ms_per_token": -0.2557127726152798
+      }
+     },
+     "K5": {
+      "policy": "fixed",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 5334,
+      "tokens_per_window": 3.071616047994001,
+      "fetches_per_token": 49.37908935546875,
+      "rounds_per_token": 8.85845947265625,
+      "io_ms_per_token": 18.255085713908073,
+      "time_ms_per_token_with_overhead": 18.255085713908073,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.62115478515625,
+      "kept_positions_hist": {
+       "1": 11,
+       "2": 12,
+       "3": 9,
+       "4": 11,
+       "5": 5291
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 18.255085713908073,
+       "5ms": 19.882893331095573,
+       "10ms": 21.510700948283073,
+       "20ms": 24.766316182658073
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.08125980174498026,
+       "rounds_per_token": -0.6055266548164577,
+       "io_ms_per_token": -0.27186547066093447
+      }
+     }
+    },
+    "alpha_ema": {
+     "0ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 11817,
+      "tokens_per_window": 1.3864771092493864,
+      "fetches_per_token": 52.1414794921875,
+      "rounds_per_token": 16.7581787109375,
+      "io_ms_per_token": 22.281640253187437,
+      "time_ms_per_token_with_overhead": 22.281640253187437,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.11474609375,
+      "kept_positions_hist": {
+       "1": 6683,
+       "2": 4036,
+       "3": 949,
+       "4": 83,
+       "5": 66
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7352645183432116,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.281640253187437,
+       "5ms": 25.887902460218687,
+       "10ms": 29.494164667249937,
+       "20ms": 36.70668908131244
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.02986317019520024,
+       "rounds_per_token": -0.253746677320983,
+       "io_ms_per_token": -0.11125962962220737
+      }
+     },
+     "5ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 8299,
+      "tokens_per_window": 1.9742137606940595,
+      "fetches_per_token": 50.568603515625,
+      "rounds_per_token": 12.343994140625,
+      "io_ms_per_token": 20.0229897175537,
+      "time_ms_per_token_with_overhead": 22.55564352614745,
+      "window_overhead_ms": 5.0,
+      "verified_positions_per_token": 1.23822021484375,
+      "kept_positions_hist": {
+       "1": 806,
+       "2": 3972,
+       "3": 2847,
+       "4": 374,
+       "5": 300
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7565122642351308,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 20.0229897175537,
+       "5ms": 22.55564352614745,
+       "10ms": 25.0882973347412,
+       "20ms": 30.1536049519287
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.059127873238524975,
+       "rounds_per_token": -0.4503133782336666,
+       "io_ms_per_token": -0.20134967195228093
+      }
+     },
+     "10ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 7312,
+      "tokens_per_window": 2.2407002188183807,
+      "fetches_per_token": 49.98638916015625,
+      "rounds_per_token": 10.97149658203125,
+      "io_ms_per_token": 19.29305249288429,
+      "time_ms_per_token_with_overhead": 23.75594311788429,
+      "window_overhead_ms": 10.0,
+      "verified_positions_per_token": 1.3084716796875,
+      "kept_positions_hist": {
+       "1": 18,
+       "2": 2210,
+       "3": 3787,
+       "4": 846,
+       "5": 451
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.8040114286419073,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 19.29305249288429,
+       "5ms": 21.52449780538429,
+       "10ms": 23.75594311788429,
+       "20ms": 28.21883374288429
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.06996046937085998,
+       "rounds_per_token": -0.511431646581106,
+       "io_ms_per_token": -0.23046443513998782
+      }
+     },
+     "20ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 6512,
+      "tokens_per_window": 2.515970515970516,
+      "fetches_per_token": 49.36968994140625,
+      "rounds_per_token": 9.86822509765625,
+      "io_ms_per_token": 18.66215541297533,
+      "time_ms_per_token_with_overhead": 26.61137416297533,
+      "window_overhead_ms": 20.0,
+      "verified_positions_per_token": 1.39111328125,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 439,
+       "3": 3365,
+       "4": 1669,
+       "5": 1026
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7942282756090517,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 18.66215541297533,
+       "5ms": 20.64946010047533,
+       "10ms": 22.63676478797533,
+       "20ms": 26.61137416297533
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.08143468588423808,
+       "rounds_per_token": -0.5605610910889689,
+       "io_ms_per_token": -0.25562881703006646
+      }
+     }
+    }
+   },
+   "iid0.754_pessimistic": {
+    "rejected_draft_routing": "random token of another same-domain sequence (pessimistic)",
+    "fixed": {
+     "K1": {
+      "policy": "fixed",
+      "K": 1,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 16384,
+      "tokens_per_window": 1.0,
+      "fetches_per_token": 53.74652099609375,
+      "rounds_per_token": 22.4564208984375,
+      "io_ms_per_token": 25.071034236596887,
+      "time_ms_per_token_with_overhead": 25.071034236596887,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0,
+      "kept_positions_hist": {
+       "1": 16384
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 25.071034236596887,
+       "5ms": 30.071034236596887,
+       "10ms": 35.07103423659689,
+       "20ms": 45.07103423659689
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0,
+       "rounds_per_token": 0.0,
+       "io_ms_per_token": 0.0
+      }
+     },
+     "K2": {
+      "policy": "fixed",
+      "K": 2,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 9347,
+      "tokens_per_window": 1.7528618808173746,
+      "fetches_per_token": 66.796142578125,
+      "rounds_per_token": 15.81585693359375,
+      "io_ms_per_token": 26.249773953100725,
+      "time_ms_per_token_with_overhead": 26.249773953100725,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.13995361328125,
+      "kept_positions_hist": {
+       "1": 17,
+       "2": 9330
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 26.249773953100725,
+       "5ms": 29.102251980444475,
+       "10ms": 31.954730007788225,
+       "20ms": 37.65968606247573
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.2427993726883213,
+       "rounds_per_token": -0.2957089197284236,
+       "io_ms_per_token": 0.04701599883674512
+      }
+     },
+     "K3": {
+      "policy": "fixed",
+      "K": 3,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 7059,
+      "tokens_per_window": 2.3210086414506303,
+      "fetches_per_token": 77.26495361328125,
+      "rounds_per_token": 12.5728759765625,
+      "io_ms_per_token": 28.041399270186798,
+      "time_ms_per_token_with_overhead": 28.041399270186798,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.28936767578125,
+      "kept_positions_hist": {
+       "1": 18,
+       "2": 16,
+       "3": 7025
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 28.041399270186798,
+       "5ms": 30.195635110030548,
+       "10ms": 32.3498709498743,
+       "20ms": 36.6583426295618
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.43758055742615976,
+       "rounds_per_token": -0.4401211113104265,
+       "io_ms_per_token": 0.11847796168113334
+      }
+     },
+     "K4": {
+      "policy": "fixed",
+      "K": 4,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 5976,
+      "tokens_per_window": 2.7416331994645247,
+      "fetches_per_token": 85.7467041015625,
+      "rounds_per_token": 10.81427001953125,
+      "io_ms_per_token": 29.845616242465084,
+      "time_ms_per_token_with_overhead": 29.845616242465084,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.454345703125,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 13,
+       "3": 11,
+       "4": 5939
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 29.845616242465084,
+       "5ms": 31.669346711215084,
+       "10ms": 33.493077179965084,
+       "20ms": 37.140538117465084
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.595390780880394,
+       "rounds_per_token": -0.5184330544729103,
+       "io_ms_per_token": 0.1904421636861955
+      }
+     },
+     "K5": {
+      "policy": "fixed",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 5334,
+      "tokens_per_window": 3.071616047994001,
+      "fetches_per_token": 93.06854248046875,
+      "rounds_per_token": 9.7032470703125,
+      "io_ms_per_token": 31.56833464222908,
+      "time_ms_per_token_with_overhead": 31.56833464222908,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.62115478515625,
+      "kept_positions_hist": {
+       "1": 11,
+       "2": 12,
+       "3": 9,
+       "4": 11,
+       "5": 5291
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 31.56833464222908,
+       "5ms": 33.196142259416575,
+       "10ms": 34.823949876604075,
+       "20ms": 38.079565110979075
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.7316198473057054,
+       "rounds_per_token": -0.5679076770872404,
+       "io_ms_per_token": 0.25915565924870787
+      }
+     }
+    },
+    "alpha_ema": {
+     "0ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 11817,
+      "tokens_per_window": 1.3864771092493864,
+      "fetches_per_token": 63.966064453125,
+      "rounds_per_token": 18.0447998046875,
+      "io_ms_per_token": 26.314311235867507,
+      "time_ms_per_token_with_overhead": 26.314311235867507,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.11474609375,
+      "kept_positions_hist": {
+       "1": 6683,
+       "2": 4036,
+       "3": 949,
+       "4": 83,
+       "5": 66
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7352645183432116,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 26.314311235867507,
+       "5ms": 29.920573442898757,
+       "10ms": 33.52683564993001,
+       "20ms": 40.73936006399251
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.19014334821362655,
+       "rounds_per_token": -0.19645254752314323,
+       "io_ms_per_token": 0.049590175959146165
+      }
+     },
+     "5ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 8299,
+      "tokens_per_window": 1.9742137606940595,
+      "fetches_per_token": 73.42156982421875,
+      "rounds_per_token": 14.16973876953125,
+      "io_ms_per_token": 27.54855137579438,
+      "time_ms_per_token_with_overhead": 30.08120518438813,
+      "window_overhead_ms": 5.0,
+      "verified_positions_per_token": 1.23822021484375,
+      "kept_positions_hist": {
+       "1": 806,
+       "2": 3972,
+       "3": 2847,
+       "4": 374,
+       "5": 300
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7565122642351308,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 27.54855137579438,
+       "5ms": 30.08120518438813,
+       "10ms": 32.613858992981875,
+       "20ms": 37.679166610169375
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.36607111425044536,
+       "rounds_per_token": -0.3690117034403657,
+       "io_ms_per_token": 0.0988199017167386
+      }
+     },
+     "10ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 7312,
+      "tokens_per_window": 2.2407002188183807,
+      "fetches_per_token": 77.92626953125,
+      "rounds_per_token": 12.88323974609375,
+      "io_ms_per_token": 28.363703649512498,
+      "time_ms_per_token_with_overhead": 32.826594274512495,
+      "window_overhead_ms": 10.0,
+      "verified_positions_per_token": 1.3084716796875,
+      "kept_positions_hist": {
+       "1": 18,
+       "2": 2210,
+       "3": 3787,
+       "4": 846,
+       "5": 451
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.8040114286419073,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 28.363703649512498,
+       "5ms": 30.595148962012498,
+       "10ms": 32.8265942745125,
+       "20ms": 37.2894848995125
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.4498849057953651,
+       "rounds_per_token": -0.42630039736251313,
+       "io_ms_per_token": 0.13133360920983517
+      }
+     },
+     "20ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 6512,
+      "tokens_per_window": 2.515970515970516,
+      "fetches_per_token": 82.24957275390625,
+      "rounds_per_token": 11.63983154296875,
+      "io_ms_per_token": 29.142494055267463,
+      "time_ms_per_token_with_overhead": 37.09171280526746,
+      "window_overhead_ms": 20.0,
+      "verified_positions_per_token": 1.39111328125,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 439,
+       "3": 3365,
+       "4": 1669,
+       "5": 1026
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7942282756090517,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 29.142494055267463,
+       "5ms": 31.129798742767463,
+       "10ms": 33.11710343026746,
+       "20ms": 37.09171280526746
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.5303236605748691,
+       "rounds_per_token": -0.4816702271652452,
+       "io_ms_per_token": 0.16239696297519912
+      }
+     }
+    }
+   },
+   "iid0.9_optimistic": {
+    "rejected_draft_routing": "correct token's routing (optimistic)",
+    "fixed": {
+     "K1": {
+      "policy": "fixed",
+      "K": 1,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 16384,
+      "tokens_per_window": 1.0,
+      "fetches_per_token": 53.74652099609375,
+      "rounds_per_token": 22.4564208984375,
+      "io_ms_per_token": 25.071034236596887,
+      "time_ms_per_token_with_overhead": 25.071034236596887,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0,
+      "kept_positions_hist": {
+       "1": 16384
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 25.071034236596887,
+       "5ms": 30.071034236596887,
+       "10ms": 35.07103423659689,
+       "20ms": 45.07103423659689
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0,
+       "rounds_per_token": 0.0,
+       "io_ms_per_token": 0.0
+      }
+     },
+     "K2": {
+      "policy": "fixed",
+      "K": 2,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 8624,
+      "tokens_per_window": 1.8998144712430427,
+      "fetches_per_token": 51.70501708984375,
+      "rounds_per_token": 13.9508056640625,
+      "io_ms_per_token": 21.012562601310126,
+      "time_ms_per_token_with_overhead": 21.012562601310126,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0518798828125,
+      "kept_positions_hist": {
+       "1": 14,
+       "2": 8610
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 21.012562601310126,
+       "5ms": 23.644398538810126,
+       "10ms": 26.276234476310126,
+       "20ms": 31.539906351310126
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.037983926557746406,
+       "rounds_per_token": -0.3787609464946755,
+       "io_ms_per_token": -0.16187890762649504
+      }
+     },
+     "K3": {
+      "policy": "fixed",
+      "K": 3,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 6037,
+      "tokens_per_window": 2.713930760311413,
+      "fetches_per_token": 49.986572265625,
+      "rounds_per_token": 10.25604248046875,
+      "io_ms_per_token": 19.00270665929924,
+      "time_ms_per_token_with_overhead": 19.00270665929924,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.1031494140625,
+      "kept_positions_hist": {
+       "1": 11,
+       "2": 15,
+       "3": 6011
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 19.00270665929924,
+       "5ms": 20.84505285070549,
+       "10ms": 22.68739904211174,
+       "20ms": 26.37209142492424
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.06995706253697831,
+       "rounds_per_token": -0.5432913140142311,
+       "io_ms_per_token": -0.24204536278920397
+      }
+     },
+     "K4": {
+      "policy": "fixed",
+      "K": 4,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4758,
+      "tokens_per_window": 3.4434636401849517,
+      "fetches_per_token": 48.5234375,
+      "rounds_per_token": 8.21905517578125,
+      "io_ms_per_token": 17.741531304918627,
+      "time_ms_per_token_with_overhead": 17.741531304918627,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.158447265625,
+      "kept_positions_hist": {
+       "1": 9,
+       "2": 8,
+       "3": 9,
+       "4": 4732
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 17.741531304918627,
+       "5ms": 19.193557672106127,
+       "10ms": 20.645584039293627,
+       "20ms": 23.549636773668627
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.09717993647390422,
+       "rounds_per_token": -0.6339997716932209,
+       "io_ms_per_token": -0.292349444482796
+      }
+     },
+     "K5": {
+      "policy": "fixed",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 3992,
+      "tokens_per_window": 4.104208416833667,
+      "fetches_per_token": 47.563720703125,
+      "rounds_per_token": 6.95819091796875,
+      "io_ms_per_token": 16.944834189441952,
+      "time_ms_per_token_with_overhead": 16.944834189441952,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.2132568359375,
+      "kept_positions_hist": {
+       "1": 10,
+       "2": 9,
+       "3": 4,
+       "4": 7,
+       "5": 3962
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 16.944834189441952,
+       "5ms": 18.163095908191952,
+       "10ms": 19.381357626941952,
+       "20ms": 21.817881064441952
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.11503628845889602,
+       "rounds_per_token": -0.6901469317199654,
+       "io_ms_per_token": -0.3241270372202234
+      }
+     }
+    },
+    "alpha_ema": {
+     "0ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4602,
+      "tokens_per_window": 3.5601912212081706,
+      "fetches_per_token": 47.8543701171875,
+      "rounds_per_token": 7.5274658203125,
+      "io_ms_per_token": 17.262187635485763,
+      "time_ms_per_token_with_overhead": 17.262187635485763,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.181884765625,
+      "kept_positions_hist": {
+       "1": 115,
+       "2": 194,
+       "3": 1051,
+       "4": 502,
+       "5": 2740
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9029446598507306,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 17.262187635485763,
+       "5ms": 18.666606580798263,
+       "10ms": 20.071025526110763,
+       "20ms": 22.879863416735763
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.10962850747743258,
+       "rounds_per_token": -0.6647967254284829,
+       "io_ms_per_token": -0.31146886591987233
+      }
+     },
+     "5ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4266,
+      "tokens_per_window": 3.840600093764651,
+      "fetches_per_token": 47.62127685546875,
+      "rounds_per_token": 7.15362548828125,
+      "io_ms_per_token": 17.041247407827885,
+      "time_ms_per_token_with_overhead": 18.343127290640385,
+      "window_overhead_ms": 5.0,
+      "verified_positions_per_token": 1.19757080078125,
+      "kept_positions_hist": {
+       "1": 38,
+       "2": 45,
+       "3": 466,
+       "4": 490,
+       "5": 3227
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184569716004,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 17.041247407827885,
+       "5ms": 18.343127290640385,
+       "10ms": 19.645007173452885,
+       "20ms": 22.248766939077885
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.11396540700876578,
+       "rounds_per_token": -0.6814440947364415,
+       "io_ms_per_token": -0.3202814352607639
+      }
+     },
+     "10ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4106,
+      "tokens_per_window": 3.990258158792012,
+      "fetches_per_token": 47.57073974609375,
+      "rounds_per_token": 6.98785400390625,
+      "io_ms_per_token": 16.958958112950874,
+      "time_ms_per_token_with_overhead": 19.465061628575874,
+      "window_overhead_ms": 10.0,
+      "verified_positions_per_token": 1.203369140625,
+      "kept_positions_hist": {
+       "1": 9,
+       "2": 21,
+       "3": 163,
+       "4": 389,
+       "5": 3524
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184573231342,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 16.958958112950874,
+       "5ms": 18.212009870763374,
+       "10ms": 19.465061628575874,
+       "20ms": 21.971165144200874
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.11490569316009958,
+       "rounds_per_token": -0.6888260139267135,
+       "io_ms_per_token": -0.3235636809830761
+      }
+     },
+     "20ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4027,
+      "tokens_per_window": 4.0685373727340455,
+      "fetches_per_token": 47.515869140625,
+      "rounds_per_token": 6.94610595703125,
+      "io_ms_per_token": 16.92572296478442,
+      "time_ms_per_token_with_overhead": 21.84149444915942,
+      "window_overhead_ms": 20.0,
+      "verified_positions_per_token": 1.2105712890625,
+      "kept_positions_hist": {
+       "1": 10,
+       "2": 15,
+       "3": 26,
+       "4": 164,
+       "5": 3812
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184590465012,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 16.92572296478442,
+       "5ms": 18.15466583587817,
+       "10ms": 19.38360870697192,
+       "20ms": 21.84149444915942
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.11592660771329899,
+       "rounds_per_token": -0.6906850834135125,
+       "io_ms_per_token": -0.3248893202787194
+      }
+     }
+    }
+   },
+   "iid0.9_pessimistic": {
+    "rejected_draft_routing": "random token of another same-domain sequence (pessimistic)",
+    "fixed": {
+     "K1": {
+      "policy": "fixed",
+      "K": 1,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 16384,
+      "tokens_per_window": 1.0,
+      "fetches_per_token": 53.74652099609375,
+      "rounds_per_token": 22.4564208984375,
+      "io_ms_per_token": 25.071034236596887,
+      "time_ms_per_token_with_overhead": 25.071034236596887,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0,
+      "kept_positions_hist": {
+       "1": 16384
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 25.071034236596887,
+       "5ms": 30.071034236596887,
+       "10ms": 35.07103423659689,
+       "20ms": 45.07103423659689
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0,
+       "rounds_per_token": 0.0,
+       "io_ms_per_token": 0.0
+      }
+     },
+     "K2": {
+      "policy": "fixed",
+      "K": 2,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 8624,
+      "tokens_per_window": 1.8998144712430427,
+      "fetches_per_token": 57.40325927734375,
+      "rounds_per_token": 14.357421875,
+      "io_ms_per_token": 22.86927832285911,
+      "time_ms_per_token_with_overhead": 22.86927832285911,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0518798828125,
+      "kept_positions_hist": {
+       "1": 14,
+       "2": 8610
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.86927832285911,
+       "5ms": 25.50111426035911,
+       "10ms": 28.13295019785911,
+       "20ms": 33.39662207285911
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0680367438390248,
+       "rounds_per_token": -0.36065404456330896,
+       "io_ms_per_token": -0.08782070547866805
+      }
+     },
+     "K3": {
+      "policy": "fixed",
+      "K": 3,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 6037,
+      "tokens_per_window": 2.713930760311413,
+      "fetches_per_token": 60.31756591796875,
+      "rounds_per_token": 10.62823486328125,
+      "io_ms_per_token": 22.22080288110863,
+      "time_ms_per_token_with_overhead": 22.22080288110863,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.1031494140625,
+      "kept_positions_hist": {
+       "1": 11,
+       "2": 15,
+       "3": 6011
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.22080288110863,
+       "5ms": 24.06314907251488,
+       "10ms": 25.90549526392113,
+       "20ms": 29.59018764673363
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.12225991189927576,
+       "rounds_per_token": -0.5267173290281197,
+       "io_ms_per_token": -0.11368622963817332
+      }
+     },
+     "K4": {
+      "policy": "fixed",
+      "K": 4,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4758,
+      "tokens_per_window": 3.4434636401849517,
+      "fetches_per_token": 63.01385498046875,
+      "rounds_per_token": 8.55548095703125,
+      "io_ms_per_token": 22.179943355905547,
+      "time_ms_per_token_with_overhead": 22.179943355905547,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.158447265625,
+      "kept_positions_hist": {
+       "1": 9,
+       "2": 8,
+       "3": 9,
+       "4": 4732
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.179943355905547,
+       "5ms": 23.631969723093047,
+       "10ms": 25.083996090280547,
+       "20ms": 27.988048824655547
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.17242667641778242,
+       "rounds_per_token": -0.6190184982849812,
+       "io_ms_per_token": -0.11531597992360176
+      }
+     },
+     "K5": {
+      "policy": "fixed",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 3992,
+      "tokens_per_window": 4.104208416833667,
+      "fetches_per_token": 65.2169189453125,
+      "rounds_per_token": 7.2410888671875,
+      "io_ms_per_token": 22.300473383750244,
+      "time_ms_per_token_with_overhead": 22.300473383750244,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.2132568359375,
+      "kept_positions_hist": {
+       "1": 10,
+       "2": 9,
+       "3": 4,
+       "4": 7,
+       "5": 3962
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.300473383750244,
+       "5ms": 23.518735102500244,
+       "10ms": 24.736996821250244,
+       "20ms": 27.173520258750244
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.2134165660704328,
+       "rounds_per_token": -0.6775492898028408,
+       "io_ms_per_token": -0.11050843881032946
+      }
+     }
+    },
+    "alpha_ema": {
+     "0ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4602,
+      "tokens_per_window": 3.5601912212081706,
+      "fetches_per_token": 63.87176513671875,
+      "rounds_per_token": 8.232177734375,
+      "io_ms_per_token": 22.3034087524947,
+      "time_ms_per_token_with_overhead": 22.3034087524947,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.181884765625,
+      "kept_positions_hist": {
+       "1": 115,
+       "2": 194,
+       "3": 1051,
+       "4": 502,
+       "5": 2740
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9029446598507306,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.3034087524947,
+       "5ms": 23.7078276978072,
+       "10ms": 25.1122466431197,
+       "20ms": 27.9210845337447
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.18838882876457985,
+       "rounds_per_token": -0.6334154150562885,
+       "io_ms_per_token": -0.1103913567339877
+      }
+     },
+     "5ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4266,
+      "tokens_per_window": 3.840600093764651,
+      "fetches_per_token": 64.63006591796875,
+      "rounds_per_token": 7.69921875,
+      "io_ms_per_token": 22.312204006227898,
+      "time_ms_per_token_with_overhead": 23.614083889040398,
+      "window_overhead_ms": 5.0,
+      "verified_positions_per_token": 1.19757080078125,
+      "kept_positions_hist": {
+       "1": 38,
+       "2": 45,
+       "3": 466,
+       "4": 490,
+       "5": 3227
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184569716004,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.312204006227898,
+       "5ms": 23.614083889040398,
+       "10ms": 24.915963771852898,
+       "20ms": 27.519723537477898
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.20249766347976283,
+       "rounds_per_token": -0.6571484483292835,
+       "io_ms_per_token": -0.11004054337502556
+      }
+     },
+     "10ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4106,
+      "tokens_per_window": 3.990258158792012,
+      "fetches_per_token": 64.69464111328125,
+      "rounds_per_token": 7.43487548828125,
+      "io_ms_per_token": 22.224078876377853,
+      "time_ms_per_token_with_overhead": 24.730182392002853,
+      "window_overhead_ms": 10.0,
+      "verified_positions_per_token": 1.203369140625,
+      "kept_positions_hist": {
+       "1": 9,
+       "2": 21,
+       "3": 163,
+       "4": 389,
+       "5": 3524
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184573231342,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.224078876377853,
+       "5ms": 23.477130634190353,
+       "10ms": 24.730182392002853,
+       "20ms": 27.236285907627853
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.2036991402286894,
+       "rounds_per_token": -0.6689198371411642,
+       "io_ms_per_token": -0.11355556110498444
+      }
+     },
+     "20ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 26,
+      "tokens": 16384,
+      "windows": 4027,
+      "tokens_per_window": 4.0685373727340455,
+      "fetches_per_token": 65.16070556640625,
+      "rounds_per_token": 7.3016357421875,
+      "io_ms_per_token": 22.308360731534194,
+      "time_ms_per_token_with_overhead": 27.224132215909194,
+      "window_overhead_ms": 20.0,
+      "verified_positions_per_token": 1.2105712890625,
+      "kept_positions_hist": {
+       "1": 10,
+       "2": 15,
+       "3": 26,
+       "4": 164,
+       "5": 3812
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184590465012,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.308360731534194,
+       "5ms": 23.537303602627944,
+       "10ms": 24.766246473721694,
+       "20ms": 27.224132215909194
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.21237066806876803,
+       "rounds_per_token": -0.674853095459413,
+       "io_ms_per_token": -0.1101938387938517
+      }
+     }
+    }
+   }
+  },
+  "k3": {
+   "C": 24,
+   "C_over_k": 3.0,
+   "alpha1_fixed": {
+    "K1": {
+     "policy": "fixed",
+     "K": 1,
+     "theta": null,
+     "capacity": 24,
+     "tokens": 16384,
+     "windows": 16384,
+     "tokens_per_window": 1.0,
+     "fetches_per_token": 58.86260986328125,
+     "rounds_per_token": 23.50396728515625,
+     "io_ms_per_token": 27.015073778945037,
+     "time_ms_per_token_with_overhead": 27.015073778945037,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "1": 16384
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 27.015073778945037,
+      "5ms": 32.01507377894504,
+      "10ms": 37.01507377894504,
+      "20ms": 47.01507377894504
+     }
+    },
+    "K2": {
+     "policy": "fixed",
+     "K": 2,
+     "theta": null,
+     "capacity": 24,
+     "tokens": 16384,
+     "windows": 8192,
+     "tokens_per_window": 2.0,
+     "fetches_per_token": 56.27520751953125,
+     "rounds_per_token": 13.79608154296875,
+     "io_ms_per_token": 22.3065407806276,
+     "time_ms_per_token_with_overhead": 22.3065407806276,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "2": 8192
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 22.3065407806276,
+      "5ms": 24.8065407806276,
+      "10ms": 27.3065407806276,
+      "20ms": 32.3065407806276
+     }
+    },
+    "K3": {
+     "policy": "fixed",
+     "K": 3,
+     "theta": null,
+     "capacity": 24,
+     "tokens": 16384,
+     "windows": 5472,
+     "tokens_per_window": 2.9941520467836256,
+     "fetches_per_token": 54.0743408203125,
+     "rounds_per_token": 9.6563720703125,
+     "io_ms_per_token": 19.97286326748268,
+     "time_ms_per_token_with_overhead": 19.97286326748268,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "2": 32,
+      "3": 5440
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 19.97286326748268,
+      "5ms": 21.64278514248268,
+      "10ms": 23.31270701748268,
+      "20ms": 26.65255076748268
+     }
+    },
+    "K4": {
+     "policy": "fixed",
+     "K": 4,
+     "theta": null,
+     "capacity": 24,
+     "tokens": 16384,
+     "windows": 4096,
+     "tokens_per_window": 4.0,
+     "fetches_per_token": 52.12359619140625,
+     "rounds_per_token": 7.35797119140625,
+     "io_ms_per_token": 18.460821407604403,
+     "time_ms_per_token_with_overhead": 18.460821407604403,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "4": 4096
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 18.460821407604403,
+      "5ms": 19.710821407604403,
+      "10ms": 20.960821407604403,
+      "20ms": 23.460821407604403
+     }
+    },
+    "K5": {
+     "policy": "fixed",
+     "K": 5,
+     "theta": null,
+     "capacity": 24,
+     "tokens": 16384,
+     "windows": 3296,
+     "tokens_per_window": 4.970873786407767,
+     "fetches_per_token": 50.4639892578125,
+     "rounds_per_token": 5.9693603515625,
+     "io_ms_per_token": 17.40449179666305,
+     "time_ms_per_token_with_overhead": 17.40449179666305,
+     "window_overhead_ms": 0.0,
+     "verified_positions_per_token": 1.0,
+     "kept_positions_hist": {
+      "2": 32,
+      "5": 3264
+     },
+     "truncation_events": 0,
+     "alpha_hat_final": null,
+     "time_ms_per_token_by_overhead": {
+      "0ms": 17.40449179666305,
+      "5ms": 18.41035117166305,
+      "10ms": 19.41621054666305,
+      "20ms": 21.42792929666305
+     }
+    }
+   },
+   "calib_io_s_per_window": {
+    "1": 0.029107089701976754,
+    "2": 0.047991888165718484,
+    "3": 0.06450593615872768,
+    "4": 0.07994766039110915,
+    "5": 0.09413492754366276
+   },
+   "iid0.754_optimistic": {
+    "rejected_draft_routing": "correct token's routing (optimistic)",
+    "fixed": {
+     "K1": {
+      "policy": "fixed",
+      "K": 1,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 16384,
+      "tokens_per_window": 1.0,
+      "fetches_per_token": 58.86260986328125,
+      "rounds_per_token": 23.50396728515625,
+      "io_ms_per_token": 27.015073778945037,
+      "time_ms_per_token_with_overhead": 27.015073778945037,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0,
+      "kept_positions_hist": {
+       "1": 16384
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 27.015073778945037,
+       "5ms": 32.01507377894504,
+       "10ms": 37.01507377894504,
+       "20ms": 47.01507377894504
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0,
+       "rounds_per_token": 0.0,
+       "io_ms_per_token": 0.0
+      }
+     },
+     "K2": {
+      "policy": "fixed",
+      "K": 2,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 9347,
+      "tokens_per_window": 1.7528618808173746,
+      "fetches_per_token": 56.60540771484375,
+      "rounds_per_token": 15.14691162109375,
+      "io_ms_per_token": 22.95286628337915,
+      "time_ms_per_token_with_overhead": 22.95286628337915,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.13995361328125,
+      "kept_positions_hist": {
+       "1": 17,
+       "2": 9330
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.95286628337915,
+       "5ms": 25.8053443107229,
+       "10ms": 28.65782233806665,
+       "20ms": 34.36277839275415
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.038346960042720646,
+       "rounds_per_token": -0.3555593641989254,
+       "io_ms_per_token": -0.15036818069813607
+      }
+     },
+     "K3": {
+      "policy": "fixed",
+      "K": 3,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 7059,
+      "tokens_per_window": 2.3210086414506303,
+      "fetches_per_token": 54.92010498046875,
+      "rounds_per_token": 11.7923583984375,
+      "io_ms_per_token": 21.09093940859866,
+      "time_ms_per_token_with_overhead": 21.09093940859866,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.28936767578125,
+      "kept_positions_hist": {
+       "1": 18,
+       "2": 16,
+       "3": 7025
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 21.09093940859866,
+       "5ms": 23.24517524844241,
+       "10ms": 25.39941108828616,
+       "20ms": 29.70788276797366
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.06697808493319712,
+       "rounds_per_token": -0.4982822152801041,
+       "io_ms_per_token": -0.21928995711140786
+      }
+     },
+     "K4": {
+      "policy": "fixed",
+      "K": 4,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 5976,
+      "tokens_per_window": 2.7416331994645247,
+      "fetches_per_token": 53.935302734375,
+      "rounds_per_token": 10.0574951171875,
+      "io_ms_per_token": 20.09440056032787,
+      "time_ms_per_token_with_overhead": 20.09440056032787,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.454345703125,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 13,
+       "3": 11,
+       "4": 5939
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 20.09440056032787,
+       "5ms": 21.91813102907787,
+       "10ms": 23.74186149782787,
+       "20ms": 27.38932243532787
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.08370860789813406,
+       "rounds_per_token": -0.5720937237885269,
+       "io_ms_per_token": -0.2561782090712257
+      }
+     },
+     "K5": {
+      "policy": "fixed",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 5334,
+      "tokens_per_window": 3.071616047994001,
+      "fetches_per_token": 54.9368896484375,
+      "rounds_per_token": 9.03955078125,
+      "io_ms_per_token": 19.97856786912854,
+      "time_ms_per_token_with_overhead": 19.97856786912854,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.62115478515625,
+      "kept_positions_hist": {
+       "1": 11,
+       "2": 12,
+       "3": 9,
+       "4": 11,
+       "5": 5291
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 19.97856786912854,
+       "5ms": 21.60637548631604,
+       "10ms": 23.23418310350354,
+       "20ms": 26.48979833787854
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.06669293502211204,
+       "rounds_per_token": -0.6154031925087448,
+       "io_ms_per_token": -0.26046591497005633
+      }
+     }
+    },
+    "alpha_ema": {
+     "0ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 10981,
+      "tokens_per_window": 1.492031691102814,
+      "fetches_per_token": 56.60693359375,
+      "rounds_per_token": 16.34442138671875,
+      "io_ms_per_token": 23.43938409781103,
+      "time_ms_per_token_with_overhead": 23.43938409781103,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.1322021484375,
+      "kept_positions_hist": {
+       "1": 4986,
+       "2": 4625,
+       "3": 1219,
+       "4": 98,
+       "5": 53
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7206376223407254,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 23.43938409781103,
+       "5ms": 26.79051935171728,
+       "10ms": 30.14165460562353,
+       "20ms": 36.84392511343603
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.03832103732353109,
+       "rounds_per_token": -0.30461010311901926,
+       "io_ms_per_token": -0.1323590566656465
+      }
+     },
+     "5ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 8319,
+      "tokens_per_window": 1.969467484072605,
+      "fetches_per_token": 55.2418212890625,
+      "rounds_per_token": 12.75714111328125,
+      "io_ms_per_token": 21.578051041000144,
+      "time_ms_per_token_with_overhead": 24.116808365218894,
+      "window_overhead_ms": 5.0,
+      "verified_positions_per_token": 1.2340087890625,
+      "kept_positions_hist": {
+       "1": 655,
+       "2": 4259,
+       "3": 2764,
+       "4": 452,
+       "5": 189
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.8203924452984974,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 21.578051041000144,
+       "5ms": 24.116808365218894,
+       "10ms": 26.655565689437644,
+       "20ms": 31.733080337875144
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.06151253881927199,
+       "rounds_per_token": -0.45723456136113994,
+       "io_ms_per_token": -0.20125885209250816
+      }
+     },
+     "10ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 7365,
+      "tokens_per_window": 2.2245756958587917,
+      "fetches_per_token": 54.56463623046875,
+      "rounds_per_token": 11.36566162109375,
+      "io_ms_per_token": 20.812214590933692,
+      "time_ms_per_token_with_overhead": 25.307453848746192,
+      "window_overhead_ms": 10.0,
+      "verified_positions_per_token": 1.29766845703125,
+      "kept_positions_hist": {
+       "1": 19,
+       "2": 2444,
+       "3": 3646,
+       "4": 864,
+       "5": 392
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.8075119895290042,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 20.812214590933692,
+       "5ms": 23.059834219839942,
+       "10ms": 25.307453848746192,
+       "20ms": 29.802693106558692
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.07301704159559519,
+       "rounds_per_token": -0.51643646014298,
+       "io_ms_per_token": -0.22960733843509695
+      }
+     },
+     "20ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 6573,
+      "tokens_per_window": 2.4926213296820325,
+      "fetches_per_token": 54.0206298828125,
+      "rounds_per_token": 10.2567138671875,
+      "io_ms_per_token": 20.200594307282206,
+      "time_ms_per_token_with_overhead": 28.224275947907206,
+      "window_overhead_ms": 20.0,
+      "verified_positions_per_token": 1.37890625,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 524,
+       "3": 3449,
+       "4": 1751,
+       "5": 836
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7950686818245762,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 20.200594307282206,
+       "5ms": 22.206514717438456,
+       "10ms": 24.212435127594706,
+       "20ms": 28.224275947907206
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.08225900944105435,
+       "rounds_per_token": -0.563617761088995,
+       "io_ms_per_token": -0.2522473019109016
+      }
+     }
+    }
+   },
+   "iid0.754_pessimistic": {
+    "rejected_draft_routing": "random token of another same-domain sequence (pessimistic)",
+    "fixed": {
+     "K1": {
+      "policy": "fixed",
+      "K": 1,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 16384,
+      "tokens_per_window": 1.0,
+      "fetches_per_token": 58.86260986328125,
+      "rounds_per_token": 23.50396728515625,
+      "io_ms_per_token": 27.015073778945037,
+      "time_ms_per_token_with_overhead": 27.015073778945037,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0,
+      "kept_positions_hist": {
+       "1": 16384
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 27.015073778945037,
+       "5ms": 32.01507377894504,
+       "10ms": 37.01507377894504,
+       "20ms": 47.01507377894504
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0,
+       "rounds_per_token": 0.0,
+       "io_ms_per_token": 0.0
+      }
+     },
+     "K2": {
+      "policy": "fixed",
+      "K": 2,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 9347,
+      "tokens_per_window": 1.7528618808173746,
+      "fetches_per_token": 72.6881103515625,
+      "rounds_per_token": 16.11798095703125,
+      "io_ms_per_token": 28.121589168196444,
+      "time_ms_per_token_with_overhead": 28.121589168196444,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.13995361328125,
+      "kept_positions_hist": {
+       "1": 17,
+       "2": 9330
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 28.121589168196444,
+       "5ms": 30.974067195540194,
+       "10ms": 33.826545222883944,
+       "20ms": 39.531501277571444
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.23487746330639103,
+       "rounds_per_token": -0.3142442396433033,
+       "io_ms_per_token": 0.04095918442813207
+      }
+     },
+     "K3": {
+      "policy": "fixed",
+      "K": 3,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 7059,
+      "tokens_per_window": 2.3210086414506303,
+      "fetches_per_token": 83.69647216796875,
+      "rounds_per_token": 12.6732177734375,
+      "io_ms_per_token": 29.99149153087211,
+      "time_ms_per_token_with_overhead": 29.99149153087211,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.28936767578125,
+      "kept_positions_hist": {
+       "1": 18,
+       "2": 16,
+       "3": 7025
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 29.99149153087211,
+       "5ms": 32.14572737071586,
+       "10ms": 34.29996321055961,
+       "20ms": 38.60843489024711
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.4218953655362634,
+       "rounds_per_token": -0.46080516452040954,
+       "io_ms_per_token": 0.11017618446212896
+      }
+     },
+     "K4": {
+      "policy": "fixed",
+      "K": 4,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 5976,
+      "tokens_per_window": 2.7416331994645247,
+      "fetches_per_token": 92.7572021484375,
+      "rounds_per_token": 10.85626220703125,
+      "io_ms_per_token": 31.94390976186661,
+      "time_ms_per_token_with_overhead": 31.94390976186661,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.454345703125,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 13,
+       "3": 11,
+       "4": 5939
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 31.94390976186661,
+       "5ms": 33.76764023061661,
+       "10ms": 35.59137069936661,
+       "20ms": 39.23883163686661
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.5758255089925912,
+       "rounds_per_token": -0.5381093721191724,
+       "io_ms_per_token": 0.1824476225107703
+      }
+     },
+     "K5": {
+      "policy": "fixed",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 5334,
+      "tokens_per_window": 3.071616047994001,
+      "fetches_per_token": 101.251220703125,
+      "rounds_per_token": 9.72772216796875,
+      "io_ms_per_token": 34.007510272349506,
+      "time_ms_per_token_with_overhead": 34.007510272349506,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.62115478515625,
+      "kept_positions_hist": {
+       "1": 11,
+       "2": 12,
+       "3": 9,
+       "4": 11,
+       "5": 5291
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 34.007510272349506,
+       "5ms": 35.635317889537006,
+       "10ms": 37.263125506724506,
+       "20ms": 40.518740741099506
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.7201279545419197,
+       "rounds_per_token": -0.5861242466027334,
+       "io_ms_per_token": 0.2588346250919449
+      }
+     }
+    },
+    "alpha_ema": {
+     "0ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 10981,
+      "tokens_per_window": 1.492031691102814,
+      "fetches_per_token": 71.1319580078125,
+      "rounds_per_token": 17.6727294921875,
+      "io_ms_per_token": 28.290671512876017,
+      "time_ms_per_token_with_overhead": 28.290671512876017,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.1322021484375,
+      "kept_positions_hist": {
+       "1": 4986,
+       "2": 4625,
+       "3": 1219,
+       "4": 98,
+       "5": 53
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7206376223407254,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 28.290671512876017,
+       "5ms": 31.641806766782267,
+       "10ms": 34.99294202068852,
+       "20ms": 41.69521252850102
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.20844043736811813,
+       "rounds_per_token": -0.24809589471524762,
+       "io_ms_per_token": 0.047217999268436284
+      }
+     },
+     "5ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 8319,
+      "tokens_per_window": 1.969467484072605,
+      "fetches_per_token": 79.31927490234375,
+      "rounds_per_token": 14.46868896484375,
+      "io_ms_per_token": 29.420781614121587,
+      "time_ms_per_token_with_overhead": 31.959538938340337,
+      "window_overhead_ms": 5.0,
+      "verified_positions_per_token": 1.2340087890625,
+      "kept_positions_hist": {
+       "1": 655,
+       "2": 4259,
+       "3": 2764,
+       "4": 452,
+       "5": 189
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.8203924452984974,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 29.420781614121587,
+       "5ms": 31.959538938340337,
+       "10ms": 34.49829626255909,
+       "20ms": 39.57581091099659
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.3475324163603466,
+       "rounds_per_token": -0.38441503133041977,
+       "io_ms_per_token": 0.08905057431497765
+      }
+     },
+     "10ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 7365,
+      "tokens_per_window": 2.2245756958587917,
+      "fetches_per_token": 83.58599853515625,
+      "rounds_per_token": 13.100830078125,
+      "io_ms_per_token": 30.13226081853846,
+      "time_ms_per_token_with_overhead": 34.627500076350955,
+      "window_overhead_ms": 10.0,
+      "verified_positions_per_token": 1.29766845703125,
+      "kept_positions_hist": {
+       "1": 19,
+       "2": 2444,
+       "3": 3646,
+       "4": 864,
+       "5": 392
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.8075119895290042,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 30.13226081853846,
+       "5ms": 32.379880447444705,
+       "10ms": 34.627500076350955,
+       "20ms": 39.122739334163455
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.42001856066693977,
+       "rounds_per_token": -0.442611967623069,
+       "io_ms_per_token": 0.11538695267317345
+      }
+     },
+     "20ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 6573,
+      "tokens_per_window": 2.4926213296820325,
+      "fetches_per_token": 88.64459228515625,
+      "rounds_per_token": 11.82110595703125,
+      "io_ms_per_token": 31.114600881842964,
+      "time_ms_per_token_with_overhead": 39.13828252246797,
+      "window_overhead_ms": 20.0,
+      "verified_positions_per_token": 1.37890625,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 524,
+       "3": 3449,
+       "4": 1751,
+       "5": 836
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.7950686818245762,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 31.114600881842964,
+       "5ms": 33.12052129199921,
+       "10ms": 35.12644170215546,
+       "20ms": 39.13828252246796
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.5059575593241428,
+       "rounds_per_token": -0.49705912139791064,
+       "io_ms_per_token": 0.15174961713756296
+      }
+     }
+    }
+   },
+   "iid0.9_optimistic": {
+    "rejected_draft_routing": "correct token's routing (optimistic)",
+    "fixed": {
+     "K1": {
+      "policy": "fixed",
+      "K": 1,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 16384,
+      "tokens_per_window": 1.0,
+      "fetches_per_token": 58.86260986328125,
+      "rounds_per_token": 23.50396728515625,
+      "io_ms_per_token": 27.015073778945037,
+      "time_ms_per_token_with_overhead": 27.015073778945037,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0,
+      "kept_positions_hist": {
+       "1": 16384
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 27.015073778945037,
+       "5ms": 32.01507377894504,
+       "10ms": 37.01507377894504,
+       "20ms": 47.01507377894504
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0,
+       "rounds_per_token": 0.0,
+       "io_ms_per_token": 0.0
+      }
+     },
+     "K2": {
+      "policy": "fixed",
+      "K": 2,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 8624,
+      "tokens_per_window": 1.8998144712430427,
+      "fetches_per_token": 56.40228271484375,
+      "rounds_per_token": 14.302978515625,
+      "io_ms_per_token": 22.550013984298985,
+      "time_ms_per_token_with_overhead": 22.550013984298985,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0518798828125,
+      "kept_positions_hist": {
+       "1": 14,
+       "2": 8610
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 22.550013984298985,
+       "5ms": 25.181849921798985,
+       "10ms": 27.813685859298985,
+       "20ms": 33.077357734298985
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.041797792421233826,
+       "rounds_per_token": -0.3914653495685413,
+       "io_ms_per_token": -0.1652803109546206
+      }
+     },
+     "K3": {
+      "policy": "fixed",
+      "K": 3,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 6037,
+      "tokens_per_window": 2.713930760311413,
+      "fetches_per_token": 54.40673828125,
+      "rounds_per_token": 10.4300537109375,
+      "io_ms_per_token": 20.385578653871015,
+      "time_ms_per_token_with_overhead": 20.385578653871015,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.1031494140625,
+      "kept_positions_hist": {
+       "1": 11,
+       "2": 15,
+       "3": 6011
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 20.385578653871015,
+       "5ms": 22.227924845277265,
+       "10ms": 24.070271036683515,
+       "20ms": 27.754963419496015
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.07569952457733009,
+       "rounds_per_token": -0.5562428425636672,
+       "io_ms_per_token": -0.2453998526645116
+      }
+     },
+     "K4": {
+      "policy": "fixed",
+      "K": 4,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4758,
+      "tokens_per_window": 3.4434636401849517,
+      "fetches_per_token": 52.7452392578125,
+      "rounds_per_token": 8.3291015625,
+      "io_ms_per_token": 19.039550604772778,
+      "time_ms_per_token_with_overhead": 19.039550604772778,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.158447265625,
+      "kept_positions_hist": {
+       "1": 9,
+       "2": 8,
+       "3": 9,
+       "4": 4732
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 19.039550604772778,
+       "5ms": 20.491576971960278,
+       "10ms": 21.943603339147778,
+       "20ms": 24.847656073522778
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.10392625504844955,
+       "rounds_per_token": -0.6456299712533986,
+       "io_ms_per_token": -0.29522492662552746
+      }
+     },
+     "K5": {
+      "policy": "fixed",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 3992,
+      "tokens_per_window": 4.104208416833667,
+      "fetches_per_token": 52.06634521484375,
+      "rounds_per_token": 7.03900146484375,
+      "io_ms_per_token": 18.314356322208475,
+      "time_ms_per_token_with_overhead": 18.314356322208475,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.2132568359375,
+      "kept_positions_hist": {
+       "1": 10,
+       "2": 9,
+       "3": 4,
+       "4": 7,
+       "5": 3962
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 18.314356322208475,
+       "5ms": 19.532618040958475,
+       "10ms": 20.750879759708475,
+       "20ms": 23.187403197208475
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.11545979127026507,
+       "rounds_per_token": -0.7005185814188408,
+       "io_ms_per_token": -0.32206898740797496
+      }
+     }
+    },
+    "alpha_ema": {
+     "0ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4621,
+      "tokens_per_window": 3.5455529106254056,
+      "fetches_per_token": 52.302978515625,
+      "rounds_per_token": 7.69622802734375,
+      "io_ms_per_token": 18.651372933284744,
+      "time_ms_per_token_with_overhead": 18.651372933284744,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.18017578125,
+      "kept_positions_hist": {
+       "1": 101,
+       "2": 195,
+       "3": 1080,
+       "4": 620,
+       "5": 2625
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9029448852954569,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 18.651372933284744,
+       "5ms": 20.061590218440994,
+       "10ms": 21.471807503597244,
+       "20ms": 24.292242073909744
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.11143969597834935,
+       "rounds_per_token": -0.6725562142777384,
+       "io_ms_per_token": -0.30959385541929485
+      }
+     },
+     "5ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4323,
+      "tokens_per_window": 3.7899606754568587,
+      "fetches_per_token": 52.08148193359375,
+      "rounds_per_token": 7.3360595703125,
+      "io_ms_per_token": 18.439424846080975,
+      "time_ms_per_token_with_overhead": 19.758699748424725,
+      "window_overhead_ms": 5.0,
+      "verified_positions_per_token": 1.19586181640625,
+      "kept_positions_hist": {
+       "1": 37,
+       "2": 43,
+       "3": 553,
+       "4": 639,
+       "5": 3051
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184729358378,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 18.439424846080975,
+       "5ms": 19.758699748424725,
+       "10ms": 21.077974650768475,
+       "20ms": 23.716524455455975
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.11520263789590468,
+       "rounds_per_token": -0.687879944636175,
+       "io_ms_per_token": -0.31743940449823005
+      }
+     },
+     "10ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4128,
+      "tokens_per_window": 3.9689922480620154,
+      "fetches_per_token": 52.00079345703125,
+      "rounds_per_token": 7.09417724609375,
+      "io_ms_per_token": 18.317291221613658,
+      "time_ms_per_token_with_overhead": 20.836822471613655,
+      "window_overhead_ms": 10.0,
+      "verified_positions_per_token": 1.19927978515625,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 20,
+       "3": 198,
+       "4": 483,
+       "5": 3414
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184594394294,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 18.317291221613658,
+       "5ms": 19.577056846613658,
+       "10ms": 20.836822471613658,
+       "20ms": 23.356353721613658
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.11657343128664821,
+       "rounds_per_token": -0.6981710721417647,
+       "io_ms_per_token": -0.321960348082049
+      }
+     },
+     "20ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4042,
+      "tokens_per_window": 4.0534388916378035,
+      "fetches_per_token": 52.00030517578125,
+      "rounds_per_token": 7.05133056640625,
+      "io_ms_per_token": 18.299754952615157,
+      "time_ms_per_token_with_overhead": 23.233836983865157,
+      "window_overhead_ms": 20.0,
+      "verified_positions_per_token": 1.2095947265625,
+      "kept_positions_hist": {
+       "1": 10,
+       "2": 14,
+       "3": 32,
+       "4": 246,
+       "5": 3740
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184590465012,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 18.299754952615157,
+       "5ms": 19.533275460427657,
+       "10ms": 20.766795968240157,
+       "20ms": 23.233836983865157
+      },
+      "vs_K1": {
+       "fetches_per_token": -0.11658172655678889,
+       "rounds_per_token": -0.6999940273547154,
+       "io_ms_per_token": -0.32260947712541177
+      }
+     }
+    }
+   },
+   "iid0.9_pessimistic": {
+    "rejected_draft_routing": "random token of another same-domain sequence (pessimistic)",
+    "fixed": {
+     "K1": {
+      "policy": "fixed",
+      "K": 1,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 16384,
+      "tokens_per_window": 1.0,
+      "fetches_per_token": 58.86260986328125,
+      "rounds_per_token": 23.50396728515625,
+      "io_ms_per_token": 27.015073778945037,
+      "time_ms_per_token_with_overhead": 27.015073778945037,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0,
+      "kept_positions_hist": {
+       "1": 16384
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 27.015073778945037,
+       "5ms": 32.01507377894504,
+       "10ms": 37.01507377894504,
+       "20ms": 47.01507377894504
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0,
+       "rounds_per_token": 0.0,
+       "io_ms_per_token": 0.0
+      }
+     },
+     "K2": {
+      "policy": "fixed",
+      "K": 2,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 8624,
+      "tokens_per_window": 1.8998144712430427,
+      "fetches_per_token": 62.54803466796875,
+      "rounds_per_token": 14.6697998046875,
+      "io_ms_per_token": 24.5234320295606,
+      "time_ms_per_token_with_overhead": 24.5234320295606,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.0518798828125,
+      "kept_positions_hist": {
+       "1": 14,
+       "2": 8610
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 24.5234320295606,
+       "5ms": 27.1552679670606,
+       "10ms": 29.7871039045606,
+       "20ms": 35.050775779560595
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.0626106252041414,
+       "rounds_per_token": -0.37585856775966076,
+       "io_ms_per_token": -0.09223153598515688
+      }
+     },
+     "K3": {
+      "policy": "fixed",
+      "K": 3,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 6037,
+      "tokens_per_window": 2.713930760311413,
+      "fetches_per_token": 65.49566650390625,
+      "rounds_per_token": 10.74029541015625,
+      "io_ms_per_token": 23.803541950252203,
+      "time_ms_per_token_with_overhead": 23.803541950252203,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.1031494140625,
+      "kept_positions_hist": {
+       "1": 11,
+       "2": 15,
+       "3": 6011
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 23.803541950252203,
+       "5ms": 25.645888141658453,
+       "10ms": 27.488234333064703,
+       "20ms": 31.172926715877203
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.11268709722575054,
+       "rounds_per_token": -0.5430432964847087,
+       "io_ms_per_token": -0.11887925441076652
+      }
+     },
+     "K4": {
+      "policy": "fixed",
+      "K": 4,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4758,
+      "tokens_per_window": 3.4434636401849517,
+      "fetches_per_token": 68.12109375,
+      "rounds_per_token": 8.6024169921875,
+      "io_ms_per_token": 23.715211447912207,
+      "time_ms_per_token_with_overhead": 23.715211447912207,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.158447265625,
+      "kept_positions_hist": {
+       "1": 9,
+       "2": 8,
+       "3": 9,
+       "4": 4732
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 23.715211447912207,
+       "5ms": 25.167237815099707,
+       "10ms": 26.619264182287207,
+       "20ms": 29.523316916662207
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.15728972786329387,
+       "rounds_per_token": -0.6340014905645188,
+       "io_ms_per_token": -0.12214892907694641
+      }
+     },
+     "K5": {
+      "policy": "fixed",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 3992,
+      "tokens_per_window": 4.104208416833667,
+      "fetches_per_token": 70.56414794921875,
+      "rounds_per_token": 7.263671875,
+      "io_ms_per_token": 23.897104026784522,
+      "time_ms_per_token_with_overhead": 23.897104026784522,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.2132568359375,
+      "kept_positions_hist": {
+       "1": 10,
+       "2": 9,
+       "3": 4,
+       "4": 7,
+       "5": 3962
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": null,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 23.897104026784522,
+       "5ms": 25.115365745534522,
+       "10ms": 26.333627464284522,
+       "20ms": 28.770150901784522
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.19879407510330194,
+       "rounds_per_token": -0.6909597521611888,
+       "io_ms_per_token": -0.11541592585212901
+      }
+     }
+    },
+    "alpha_ema": {
+     "0ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4621,
+      "tokens_per_window": 3.5455529106254056,
+      "fetches_per_token": 69.08880615234375,
+      "rounds_per_token": 8.3238525390625,
+      "io_ms_per_token": 23.889433805098367,
+      "time_ms_per_token_with_overhead": 23.889433805098367,
+      "window_overhead_ms": 0.0,
+      "verified_positions_per_token": 1.18017578125,
+      "kept_positions_hist": {
+       "1": 101,
+       "2": 195,
+       "3": 1080,
+       "4": 620,
+       "5": 2625
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9029448852954569,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 23.889433805098367,
+       "5ms": 25.299651090254617,
+       "10ms": 26.709868375410867,
+       "20ms": 29.530302945723367
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.17372991637330792,
+       "rounds_per_token": -0.6458532962509965,
+       "io_ms_per_token": -0.11569984962553481
+      }
+     },
+     "5ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4323,
+      "tokens_per_window": 3.7899606754568587,
+      "fetches_per_token": 69.88958740234375,
+      "rounds_per_token": 7.83319091796875,
+      "io_ms_per_token": 23.92800883752829,
+      "time_ms_per_token_with_overhead": 25.247283739872042,
+      "window_overhead_ms": 5.0,
+      "verified_positions_per_token": 1.19586181640625,
+      "kept_positions_hist": {
+       "1": 37,
+       "2": 43,
+       "3": 553,
+       "4": 639,
+       "5": 3051
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184729358378,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 23.92800883752829,
+       "5ms": 25.24728373987204,
+       "10ms": 26.56655864221579,
+       "20ms": 29.20510844690329
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.1873341594039848,
+       "rounds_per_token": -0.6667289899218103,
+       "io_ms_per_token": -0.11427194190462442
+      }
+     },
+     "10ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4128,
+      "tokens_per_window": 3.9689922480620154,
+      "fetches_per_token": 69.85723876953125,
+      "rounds_per_token": 7.495849609375,
+      "io_ms_per_token": 23.781479704150655,
+      "time_ms_per_token_with_overhead": 26.301010954150655,
+      "window_overhead_ms": 10.0,
+      "verified_positions_per_token": 1.19927978515625,
+      "kept_positions_hist": {
+       "1": 13,
+       "2": 20,
+       "3": 198,
+       "4": 483,
+       "5": 3414
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184594394294,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 23.781479704150655,
+       "5ms": 25.041245329150655,
+       "10ms": 26.301010954150655,
+       "20ms": 28.820542204150655
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.18678459775716627,
+       "rounds_per_token": -0.6810815162209256,
+       "io_ms_per_token": -0.1196959187027864
+      }
+     },
+     "20ms": {
+      "policy": "alpha_ema",
+      "K": 5,
+      "theta": null,
+      "capacity": 24,
+      "tokens": 16384,
+      "windows": 4042,
+      "tokens_per_window": 4.0534388916378035,
+      "fetches_per_token": 70.43426513671875,
+      "rounds_per_token": 7.35174560546875,
+      "io_ms_per_token": 23.894293732895985,
+      "time_ms_per_token_with_overhead": 28.828375764145985,
+      "window_overhead_ms": 20.0,
+      "verified_positions_per_token": 1.2095947265625,
+      "kept_positions_hist": {
+       "1": 10,
+       "2": 14,
+       "3": 32,
+       "4": 246,
+       "5": 3740
+      },
+      "truncation_events": 0,
+      "alpha_hat_final": 0.9011184590465012,
+      "time_ms_per_token_by_overhead": {
+       "0ms": 23.894293732895985,
+       "5ms": 25.127814240708485,
+       "10ms": 26.361334748520985,
+       "20ms": 28.828375764145985
+      },
+      "vs_K1": {
+       "fetches_per_token": 0.1965875332458873,
+       "rounds_per_token": -0.6872125664456787,
+       "io_ms_per_token": -0.11551995273399251
+      }
+     }
+    }
+   }
+  }
+ },
+ "acceptance_source": {
+  "iid_alphas": [
+   0.754,
+   0.9
+  ],
+  "seed": 0
+ },
+ "timing": {
+  "total_wall_s": 159.39178870001342
+ },
+ "memory": {
+  "peak_rss_bytes": 478003200
+ }
+}

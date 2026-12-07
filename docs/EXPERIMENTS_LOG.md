@@ -5,6 +5,81 @@ comes from a JSON file in `results/raw/` unless it is explicitly marked *model* 
 
 ---
 
+## 2026-12-01 (afternoon) — Stage 1: simulations of the design-v2 mechanisms (Claude Code)
+
+All from existing traces (no new model runs except one draft pass), I/O times are a **model** (Phase-2 fit
+0.406 ms + M·B / 5.17 GB/s, IQ2_XXS-sized experts). Code: `profiling/spec_sim.py`, `profiling/stage1_analysis.py`,
+`profiling/draft_confidence.py` (13 new tests; 39 in total pass). Commands: `docs/ARTIFACT_APPENDIX.md` §D.3.
+Run from an uncommitted tree on top of `c743ec5`; every summary carries per-file sha256.
+
+### TL;DR
+1. **Gate 1 in units of k** (`stage1_gate_all_*`): normalised by capacity, Granite's locality is real and Qwen's is not.
+   LRU "lift over uniform" (1 − miss / (1 − C/E)) at C = 2k: **Gemma 0.58, Granite 0.51, Qwen 0.15**; static
+   held-out hot sets 0.12 / 0.35 / 0.02. Granite's 30 Nov failure was mostly the "20% of E < k" artifact; Qwen's is
+   genuinely flat routing. *Proposed* restated criterion (owner to decide): LRU lift at C = 2k ≥ 0.40 → Gemma and
+   Granite pass, Qwen fails. The original %E verdicts stay in the log unchanged.
+2. **Speculation with real acceptance** (Qwen, Qwen2.5-0.5B draft; per-position confidence re-run reproduces
+   α = 0.75408 exactly; `phase1_draft_confidence_*`, `stage1_spec_Qwen_*`). The routing of a *rejected* draft is not
+   in the trace, so every result has two bounds: rejected positions route like the correct token (optimistic) or
+   like a random token of another same-domain sequence (pessimistic). 20% cache (C = 12 = 3k):
+
+   | Policy | bytes / accepted token | sync rounds | I/O time | ms/token incl. 10 ms per window |
+   |---|---|---|---|---|
+   | K = 1 | 62.5 fetches | 23.0 | 36.3 ms | 46.3 |
+   | fixed K = 4 (pess. / opt.) | +36% / −3% | −61% | +11% / −18% | 44.0 / 33.7 |
+   | **draft-confidence stop, θ = 0.6** (pess. / opt.) | **−1% / −6%** | −45% / −47% | **−12% / −17%** | **37.2 / 35.7** |
+   | draft-confidence stop, θ = 0.2 (pess. / opt.) | +16% / −5% | −59% / −61% | −4% / −20% | 39.0 / 33.1 |
+   | α-EMA controller with a per-K cost table (10 ms) | +12% / −4% | −41% / −43% | −2% / −14% | 41.4 / 36.9 |
+   | causal truncation, θ = 0.2–0.8, min extra misses 1–5 | identical to draft-confidence stop (±1%) | | | |
+
+   The hand calculation (+26–31% bytes at K = 4) sits inside the bounds. **Letting the drafter stop on its own
+   confidence makes speculation byte-neutral at worst and cuts modelled time per token 20–29%**, mostly by
+   amortising rounds and per-window cost. The draft is under-confident (accept rate 0.31 at p < 0.2, 0.86 at
+   p 0.7–0.8, 0.99 at p > 0.95), which is why low θ work.
+3. **Causal window truncation adds nothing over confidence-based draft stopping** (negative result for design-v2
+   contribution 3). Once a low-confidence tail exists, it adds at least one miss at the first layer almost always, so
+   truncation fires at layer 0 and is equivalent to drafting fewer tokens; requiring 2–5 extra misses changes
+   nothing measurable. Dynamic draft length is prior art, so this mechanism should not be claimed as novel.
+4. **Same picture on Gemma and Granite with iid acceptance** (`stage1_spec_gemma4_*`, `…granite…`): Gemma at
+   α = 0.754, K = 4: bytes −8% (opt.) to +60% (pess.), rounds −52 to −56%; at 10 ms per window K = 4 gives 22.3–33.5
+   vs 35.1 ms/token for K = 1. At α = 0.9 the pessimistic bound is +17% bytes and −12% I/O time.
+5. **Prefetch "pollution fixes" do not help** (`stage1_staging_*`). At the same total capacity every separate-FIFO-staging-ring
+   configuration (78 of 78 across models and capacities) is dominated by ordinary (MRU) insertion at some width, and inserting prefetches at the cold end of the LRU is within 1%
+   of MRU at m = 1 and worse at larger m. No variant keeps traffic at or below plain LRU. **The useful knob is prefetch width m** (top-m router-lookahead
+   predictions, d = 1), at 20% capacity:
+
+   | Model | m = 1 | m = 2 | m = k/2 | m = k |
+   |---|---|---|---|---|
+   | Qwen (k = 4) demand / traffic | −20% / +2% | **−39% / +6%** | (= m 2) | −68% / +25% |
+   | Gemma (k = 8) | −7% / +4% | −13% / +10% | −23% / +24% | −38% / +71% |
+   | Granite C = 3k (k = 8) | −6% / +2% | −12% / +4% | −28% / +8% | −69% / +33% |
+
+   The 30 Nov "pollution" diagnosis was right about the mechanism but wrong about the fix: the cost is the
+   low-precision tail of the predictions, not where they are inserted. Design rule: prefetch the top 1–2 (Qwen) or
+   choose m per model from this frontier.
+6. **Cold vs warm GPU read, n = 30** (`phase2_l0_kernel_probe_trials30_*`, `--trials 30`, PASS, 0 bad words):
+   fresh USM buffer, first GPU read p50 **1,046 µs** (p95 1,598); same buffer after a new DMA p50 **670 µs**;
+   warm re-read p50 **582 µs** (all per 32 MiB). The first-touch penalty is real (~+460 µs, ~1.8×) and belongs to
+   *newly allocated* pages; re-using DMA buffers costs ~+15%. Design rule: allocate the Tier-1 and ring arenas once
+   and recycle them. (The run's single-shot DMA was slow, 0.74 GB/s, right after writing the pattern file; it is not
+   part of the trial statistics.)
+7. **Latent bugs fixed:** `bench_control_plane` bitmasks now sized from E (any E, was ≤ 128), k bounded by a
+   checked `kMaxK`, AVX2 router GEMV has a scalar tail for any H, plus a self-test for E = 256 / H = 1000;
+   paper scripts pick inputs by `created_utc` (not file-name order), skip FAILED and functional-only (WSL2)
+   files, and `plot_phase2.py` plots a bare-metal Linux file given as an argument. Not changed:
+   `next_use_times` across sequence boundaries (the cache persists across sequences, so Belady over the whole
+   stream is the right bound).
+
+### What this changes in design v2
+- C2: drop the staging ring; keep one LRU per layer with MRU insertion; prefetch **top-m** router-lookahead
+  predictions with m chosen per model (1–2 for flat routers).
+- C4: adaptive K = **draft-confidence stopping** (θ tuned per drafter), not an α-EMA controller; causal truncation
+  is dropped as a contribution (kept only as an exactness argument).
+- Contributions 3 (truncation) and 4 (pollution fix) are not supported. Contribution 2 (α-aware analysis) is
+  strengthened, now with real acceptance and explicit bounds for rejected-draft routing.
+- Open measurement: the routing of rejected draft tokens decides where between the bounds reality sits; it needs a
+  target pass over draft tokens (one extra decode step per position).
+
 ## 2026-12-01 — Antigravity H1–H3 branch reviewed, fixed and merged (Claude Code)
 
 - **Merged** `antigravity/handoff-h1-h3` into main after a code review (10 findings) and fixes in `5194694`.

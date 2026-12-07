@@ -11,6 +11,15 @@ This revises the SPLICE design using everything measured up to 30 Nov 2026: the 
 5. **Gate 1 fails on the spec's own model, Qwen1.5-MoE** (flat routing; coalescing passes; measured draft α = 0.754). Caching is a supporting tier, not the headline.
 6. **The paper can now be framed:** "what actually works for MoE expert streaming on unified-memory AI PCs, and what doesn't." It has several solid negative findings and one new mechanism. It is workshop-ready after Qwen Gate 1 and the NPU re-run. A top-tier paper still needs the Phase-3 runtime with real baselines.
 
+### Stage-1 update (2026-12-01, simulations; `docs/EXPERIMENTS_LOG.md` top entry)
+- **C2 staging ring: dropped.** It is dominated by ordinary insertion at equal capacity. The knob that works is the
+  prefetch *width*: top-2 router-lookahead predictions cut Qwen's demand misses 39% for +6% traffic.
+- **C4 causal truncation: no gain** over letting the drafter stop on its own confidence (identical results).
+  **Adaptive K = draft-confidence stopping**: byte-neutral at worst and −20 to −29% modelled time per token on Qwen
+  with real drafts (bounds for rejected-draft routing).
+- **Gate 1 in units of k:** LRU lift at C = 2k is 0.58 (Gemma), 0.51 (Granite), 0.15 (Qwen).
+- **First-touch:** a fresh USM buffer costs ~1.8× on first GPU read (n = 30); arenas must be allocated once.
+
 ---
 
 ## 1. Review of Antigravity's findings
@@ -167,8 +176,8 @@ Break-even points: bytes α* = 0.93 (Gemma, Qwen) and 0.69 (Granite); I/O time �
 |---|---|---|---|
 | 1 | **Unified-memory expert streaming:** NVMe DMA directly into iGPU-visible USM, consumed by a compute kernel with no host→device copy; DMA into USM runs at the same speed as into pageable memory | medium (first on an Intel AI PC that we know of; the idea is natural) | strong (Phase 2 plus H1) |
 | 2 | **α-aware analysis of speculative expert coalescing:** closed-form break-even for bytes, rounds and time, measured per model | medium–high (the prior SD+offload papers do not report it) | trace-level; needs measured α |
-| 3 | **Causal window truncation:** exact, residency-aware shrinking of the verify window | **high, if it works** | not yet implemented |
-| 4 | **Prefetch pollution plus the staging-ring fix** on a byte-bound SSD | medium (SP-MoE warns about thrashing; we quantify it and fix it) | pollution measured; fix not yet simulated |
+| 3 | **Causal window truncation:** exact, residency-aware shrinking of the verify window | **not supported** (2026-12-01: equivalent to draft-confidence stopping, which is prior art) | simulated, negative |
+| 4 | **Prefetch pollution plus the staging-ring fix** on a byte-bound SSD | low–medium: the fix fails; the measured stall-vs-traffic frontier over prefetch width is the result | simulated |
 | 5 | **Cross-architecture locality study** with C/k normalization (Gemma, Granite, Qwen, DeepSeek) | medium (useful methodology; the k-unit framing is new) | 2 of 4 models |
 | 6 | **AI-PC characterization:** NPU/iGPU concurrency, NPU draft cost, Level Zero quirks, DRAM-less SSD tails, thermals | low–medium (workshop-grade on its own) | strong |
 | 7 | Sub-25 µs control plane | low (an enabling result) | strong |
@@ -178,13 +187,13 @@ Break-even points: bytes α* = 0.93 (Gemma, Qwen) and 0.69 (Granite); I/O time �
 ## 7. What can be fixed, ranked by value per effort
 
 1. **Re-run H2 with a symmetric-INT4 NPU export** (`optimum-cli export openvino --weight-format int4 --sym --ratio 1.0 --group-size 128`, or `-1`) plus the matching draft for the Qwen target. This decides C5 and the fate of invariant 3. *Antigravity task; needs its `.venv`.*
-2. **Make `spec_batch_cache_sim` acceptance-aware:** feed it the measured per-window accepted runs from `acceptance_stats` (already computed when `--draft-model` is given) and report bytes, rounds and time per *accepted* token. *Ours, in profiling/.*
-3. **Simulate the staging ring and the τ admission threshold** in `simulate_cache`. Target: router-lookahead demand-miss reduction (−38%) with total traffic ≤ LRU's.
-4. **Simulate causal window truncation** on the traces (needs draft confidence per position; the draft run gives it).
-5. **Express Gate 1 in C/k units** and re-score Gemma, Granite and Qwen. Keep the original %E criterion in the log as well, so nothing is reported selectively.
-6. **Fix the latent bugs:** `need[]` sized from E, k ≤ 32 assert, `next_use_times` per sequence, plot-script file selection by `created_utc`.
+2. **Done 2026-12-01 (`spec_sim.py`).** **Make `spec_batch_cache_sim` acceptance-aware:** feed it the measured per-window accepted runs from `acceptance_stats` (already computed when `--draft-model` is given) and report bytes, rounds and time per *accepted* token. *Ours, in profiling/.*
+3. **Done 2026-12-01: the ring fails; prefetch width is the knob.** **Simulate the staging ring and the τ admission threshold** in `simulate_cache`. Target: router-lookahead demand-miss reduction (−38%) with total traffic ≤ LRU's.
+4. **Done 2026-12-01: no gain over confidence stopping.** **Simulate causal window truncation** on the traces (needs draft confidence per position; the draft run gives it).
+5. **Done 2026-12-01 (`stage1_gate_all_*`).** **Express Gate 1 in C/k units** and re-score Gemma, Granite and Qwen. Keep the original %E criterion in the log as well, so nothing is reported selectively.
+6. **Done 2026-12-01, except `next_use_times`, which is correct as is.** **Fix the latent bugs:** `need[]` sized from E, k ≤ 32 assert, `next_use_times` per sequence, plot-script file selection by `created_utc`.
 7. **Task accuracy for INT3/INT2 cold experts** (GSM8K exact match, HumanEval pass@1), not only perplexity.
-8. **Repeat the H1 cold/warm measurement** (n ≥ 30, fresh buffer per cold trial) before quoting a first-touch penalty.
+8. **Done 2026-12-01: fresh buffer 1,046 µs, reused 670 µs, warm 582 µs (p50, n = 30).** **Repeat the H1 cold/warm measurement** (n ≥ 30, fresh buffer per cold trial) before quoting a first-touch penalty.
 
 ---
 

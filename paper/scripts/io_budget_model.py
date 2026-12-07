@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _results import candidates, latest  # noqa: E402
 sys.path.insert(0, str(ROOT / "profiling"))
 from splice_common import write_summary  # noqa: E402
 
@@ -38,11 +40,12 @@ def iq2_bytes(h, i):
 
 
 def main() -> int:
-    files = sorted(glob.glob(str(ROOT / "results/raw/phase2_nvme_usm_*.json")))
-    if not files:
+    pick = latest(str(ROOT / "results/raw/phase2_nvme_usm_*.json"))
+    if not pick:
         print("no phase2 results", file=sys.stderr)
         return 1
-    d = json.loads(Path(files[-1]).read_text())
+    files = [str(pick[0])]
+    d = pick[1]
     rows = [r for r in d["bench"]["miss_rounds"] if r["layout"].startswith("packed")]
     xs = [r["M"] * r["expert_bytes"] for r in rows]
     ys = [r["round_latency_us"]["p50"] * 1e-6 for r in rows]
@@ -86,8 +89,8 @@ def main() -> int:
     # Measured-trace version: Phase-1 spec_batch (rounds/token, misses/round per capacity and K) x Phase-2 fit
     traced = {}
     md2 = []
-    for f in sorted(glob.glob(str(ROOT / "results/raw/phase1_moe_locality_*.json"))):
-        p = json.loads(Path(f).read_text())
+    for _, fp, p in candidates(str(ROOT / "results/raw/phase1_moe_locality_*.json")):
+        f = str(fp)
         if ("dry" in Path(f).name or "rawtext" in Path(f).name or p.get("status", "").startswith("dry")
                 or "results" not in p):
             continue  # skip synthetic runs and the calibration-sensitivity variant

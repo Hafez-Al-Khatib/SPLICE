@@ -8,7 +8,10 @@
 // `libOpenCL.so.1`) into a native Intel GPU binary (`ZE_MODULE_FORMAT_NATIVE`), so it runs with
 // zero SDK headers or offline compilers on any Intel GPU; `--spv PATH` accepts a SPIR-V module.
 //
-// Usage: l0_usm_kernel_probe <pattern file> [--spv PATH] [--json PATH]
+// Usage: l0_usm_kernel_probe <pattern file> [--spv PATH] [--json PATH] [--trials N]
+// --trials N adds N repeated cold/warm trials. Each trial DMAs fresh random offsets into a *newly allocated*
+// USM buffer (first GPU touch of new pages), then re-DMAs other offsets into the *same* buffer (pages already
+// touched, data new), and times warm re-reads; this separates page first-touch cost from post-DMA effects.
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -147,15 +150,17 @@ bool compile_cl_to_native_bin(std::vector<uint8_t>& out_bin, std::string& out_pl
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::puts("usage: l0_usm_kernel_probe <pattern file> [--spv PATH] [--json PATH]");
+    std::puts("usage: l0_usm_kernel_probe <pattern file> [--spv PATH] [--json PATH] [--trials N]");
     return 2;
   }
   const std::string data_path = argv[1];
   std::string spv_path, json_out;
+  int trials = 0;
   for (int i = 2; i < argc; ++i) {
     const std::string k = argv[i];
     if (k == "--spv" && i + 1 < argc) spv_path = argv[++i];
     else if (k == "--json" && i + 1 < argc) json_out = argv[++i];
+    else if (k == "--trials" && i + 1 < argc) trials = std::max(0, std::min(200, std::atoi(argv[++i])));
   }
 
   std::vector<uint8_t> mod_bytes;
@@ -369,9 +374,57 @@ int main(int argc, char** argv) {
   uint64_t cpu_bad = 0;
   for (int i = 0; i < kBlocks; ++i) cpu_bad += verify_pattern(buf + (size_t)i * kBlk, offs[i], kBlk, kSeed, 1);
 
+  // ---- repeated cold/warm trials (fresh buffer vs reused buffer), see the usage note at the top ----
+  auto dma_into = [&](uint8_t* dst, uint64_t* o, std::mt19937_64& g, uint64_t* errs) -> double {
+    for (int i = 0; i < kBlocks; ++i) {
+      o[i] = (g() % ((rd->size() - kBlk) / 4096)) * 4096;
+      if (!rd->enqueue({o[i], (uint32_t)kBlk, dst + (size_t)i * kBlk, (uint64_t)i}, err)) { ++*errs; return -1.0; }
+    }
+    const uint64_t t0 = now_ns();
+    if (!rd->submit(err)) { ++*errs; return -1.0; }
+    ReadDone dd[64];
+    for (int got = 0; got < kBlocks;) {
+      const int n = rd->reap(dd, 64, 1, err);
+      if (n < 0) { ++*errs; return -1.0; }
+      for (int j = 0; j < n; ++j) if (dd[j].error || (uint64_t)dd[j].bytes != kBlk) ++*errs;
+      got += n;
+    }
+    return (now_ns() - t0) / 1e3;
+  };
+  std::vector<double> t_fresh, t_reused, t_warm;
+  uint64_t trial_bad = 0, trial_io_err = 0;
+  l0::ze_result_t trial_rc = 0;
+  std::mt19937_64 trng(1234);
+  for (int tr = 0; tr < trials; ++tr) {
+    auto* tb = static_cast<uint8_t*>(L.alloc_shared(total_bytes, 65536));
+    if (!tb) { ++trial_io_err; break; }
+    l0::ze_result_t r = 0;
+    if (dma_into(tb, offs, trng, &trial_io_err) < 0) { L.free(tb); break; }
+    t_fresh.push_back(launch(tb, offs, bad, kBlocks, (uint32_t)kBlk, &r));
+    if (r && !trial_rc) trial_rc = r;
+    for (int i = 0; i < kBlocks; ++i) trial_bad += bad[i];
+    if (dma_into(tb, offs, trng, &trial_io_err) < 0) { L.free(tb); break; }
+    t_reused.push_back(launch(tb, offs, bad, kBlocks, (uint32_t)kBlk, &r));
+    if (r && !trial_rc) trial_rc = r;
+    for (int i = 0; i < kBlocks; ++i) trial_bad += bad[i];
+    for (int w = 0; w < 3; ++w) {
+      t_warm.push_back(launch(tb, offs, bad, kBlocks, (uint32_t)kBlk, &r));
+      if (r && !trial_rc) trial_rc = r;
+      for (int i = 0; i < kBlocks; ++i) trial_bad += bad[i];
+    }
+    L.free(tb);
+  }
+  const bool trials_ok = (int)t_fresh.size() == trials && (int)t_reused.size() == trials && trial_bad == 0 &&
+                         trial_io_err == 0 && trial_rc == 0;
+  Stats sf = summarize(t_fresh), sr = summarize(t_reused), sw = summarize(t_warm);
+  if (trials > 0)
+    std::printf("trials=%d (%s): fresh-buffer cold p50 %.0f us, reused-buffer cold p50 %.0f us, warm p50 %.0f us\n",
+                trials, trials_ok ? "ok" : "ERRORS", sf.p50, sr.p50, sw.p50);
+
   const std::string ptr_type = L.alloc_type(buf);
   const bool pass = (selftest_ok && cold_rc == 0 && warm_rc == 0 && io_err == 0 &&
-                     gpu_bad == 0 && warm_bad == 0 && cpu_bad == 0 && ptr_type == "shared");
+                     gpu_bad == 0 && warm_bad == 0 && cpu_bad == 0 && ptr_type == "shared" &&
+                     (trials == 0 || trials_ok));
   std::printf(
       "zero-copy Level Zero compute-kernel check: %s (device=%s, ptr=%s, selftest=%s, gpu_bad=%llu, cpu_bad=%llu)\n"
       "  module_load=%.0f us (%s) | dma_32MiB=%.0f us (%.2f GB/s) | cold_kernel=%.0f us (%.2f GB/s) | warm_kernel_p50=%.0f us (%.2f GB/s)\n",
@@ -403,6 +456,12 @@ int main(int argc, char** argv) {
         .kv("cold_dma_to_kernel_GBps", cold_gbps)
         .stats("warm_kernel_read_us", ws)
         .stats("warm_kernel_read_GBps", wb)
+        .kv("trials", trials)
+        .kv("trials_ok", trials_ok)
+        .kv("trial_bad_words", trial_bad)
+        .stats("trial_fresh_buffer_cold_us", sf)
+        .stats("trial_reused_buffer_cold_us", sr)
+        .stats("trial_warm_us", sw)
         .kv("peak_rss_bytes", peak_rss_bytes())
         .end();
     std::ofstream jf(json_out);

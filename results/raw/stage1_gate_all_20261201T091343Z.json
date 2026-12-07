@@ -1,0 +1,220 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "stage1_gate",
+ "created_utc": "2026-12-01T09:12:57+00:00",
+ "git": {
+  "commit": "c743ec5230fe9dab08c962a9af275130e65571fc",
+  "branch": "main",
+  "dirty": true,
+  "source_sha256": {
+   "profiling/stage1_analysis.py": "e53381fdc73b5cae5d9a96f7a242ccffbdf8230a3945ad9ff6bc720d74b06b45",
+   "profiling/spec_sim.py": "3a7be9b1beb6ea7c11547373d6298912d841c1e1a745462ca6c433c8c50ea51c",
+   "profiling/moe_analysis.py": "e3072bff26017e9431068ab2b3d9aef9dd19f99089f55e5bc59783c67008e78a"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "stage1_analysis.py gate ~\\AppData\\Local\\Temp/splice_runs/traces/gemma4_26b_main.npz ~\\AppData\\Local\\Temp/splice_runs/traces/ibm-granite_granite-3.1-1b-a400m-base_20261130T032217Z.npz ~\\AppData\\Local\\Temp/splice_runs/traces/Qwen_Qwen1.5-MoE-A2.7B_20261130T163327Z.npz",
+ "status": "ok",
+ "analysis": "gate",
+ "definition": {
+  "C_over_k": "cache slots per layer divided by experts per token",
+  "lift_over_uniform": "1 - miss_rate / (1 - C/E): share of misses avoided beyond what capacity alone gives under uniform routing (0 = no locality, 1 = no misses)"
+ },
+ "models": {
+  "gemma4-26b-a4b-q4km": {
+   "E": 128,
+   "k": 8,
+   "k_over_E": 0.0625,
+   "by_C_over_k": {
+    "C1k": {
+     "C": 8,
+     "C_over_E": 0.0625,
+     "lru_hit": 0.4148053487141927,
+     "static_heldout_hit": 0.12857564290364584,
+     "lru_lift_over_uniform": 0.3757923719618056,
+     "static_lift_over_uniform": 0.07048068576388888
+    },
+    "C2k": {
+     "C": 16,
+     "C_over_E": 0.125,
+     "lru_hit": 0.6300186157226563,
+     "static_heldout_hit": 0.22595443725585937,
+     "lru_lift_over_uniform": 0.5771641322544643,
+     "static_lift_over_uniform": 0.11537649972098218
+    },
+    "C3k": {
+     "C": 24,
+     "C_over_E": 0.1875,
+     "lru_hit": 0.7547391255696615,
+     "static_heldout_hit": 0.2960589090983073,
+     "lru_lift_over_uniform": 0.6981404622395834,
+     "static_lift_over_uniform": 0.13361096504407044
+    },
+    "C4k": {
+     "C": 32,
+     "C_over_E": 0.25,
+     "lru_hit": 0.8273058573404948,
+     "static_heldout_hit": 0.3667065938313802,
+     "lru_lift_over_uniform": 0.7697411431206597,
+     "static_lift_over_uniform": 0.15560879177517373
+    }
+   },
+   "original_gate1": {
+    "static_hot20_hit_rate": 0.3141972859700521,
+    "lru20_hit_rate": 0.7760561625162761,
+    "static_skew_pass": false,
+    "dynamic_locality_pass": true,
+    "dedup_pass": true,
+    "gate1_pass": true
+   }
+  },
+  "ibm-granite/granite-3.1-1b-a400m-base": {
+   "E": 32,
+   "k": 8,
+   "k_over_E": 0.25,
+   "by_C_over_k": {
+    "C1k": {
+     "C": 8,
+     "C_over_E": 0.25,
+     "lru_hit": 0.4720033009847005,
+     "static_heldout_hit": 0.40610504150390625,
+     "lru_lift_over_uniform": 0.29600440131293393,
+     "static_lift_over_uniform": 0.20814005533854163
+    },
+    "C2k": {
+     "C": 16,
+     "C_over_E": 0.5,
+     "lru_hit": 0.7554957071940104,
+     "static_heldout_hit": 0.6737842559814453,
+     "lru_lift_over_uniform": 0.5109914143880208,
+     "static_lift_over_uniform": 0.3475685119628906
+    },
+    "C3k": {
+     "C": 24,
+     "C_over_E": 0.75,
+     "lru_hit": 0.9229316711425781,
+     "static_heldout_hit": 0.8736559549967448,
+     "lru_lift_over_uniform": 0.6917266845703125,
+     "static_lift_over_uniform": 0.494623819986979
+    },
+    "C4k": {
+     "C": 32,
+     "note": "capacity >= E (whole layer fits)"
+    }
+   },
+   "original_gate1": {
+    "static_hot20_hit_rate": 0.32565561930338544,
+    "lru20_hit_rate": 0.3551495869954427,
+    "static_skew_pass": false,
+    "dynamic_locality_pass": false,
+    "dedup_pass": true,
+    "gate1_pass": false
+   }
+  },
+  "Qwen/Qwen1.5-MoE-A2.7B": {
+   "E": 60,
+   "k": 4,
+   "k_over_E": 0.06666666666666667,
+   "by_C_over_k": {
+    "C1k": {
+     "C": 4,
+     "C_over_E": 0.06666666666666667,
+     "lru_hit": 0.1757015652126736,
+     "static_heldout_hit": 0.07920667860243055,
+     "lru_lift_over_uniform": 0.11682310558500753,
+     "static_lift_over_uniform": 0.013435727074032733
+    },
+    "C2k": {
+     "C": 8,
+     "C_over_E": 0.13333333333333333,
+     "lru_hit": 0.25931718614366317,
+     "static_heldout_hit": 0.15237045288085938,
+     "lru_lift_over_uniform": 0.14536598401191902,
+     "static_lift_over_uniform": 0.0219659071702224
+    },
+    "C3k": {
+     "C": 12,
+     "C_over_E": 0.2,
+     "lru_hit": 0.3490164015028212,
+     "static_heldout_hit": 0.2213066948784722,
+     "lru_lift_over_uniform": 0.18627050187852656,
+     "static_lift_over_uniform": 0.02663336859809029
+    },
+    "C4k": {
+     "C": 16,
+     "C_over_E": 0.26666666666666666,
+     "lru_hit": 0.4234606424967448,
+     "static_heldout_hit": 0.2925313313802083,
+     "lru_lift_over_uniform": 0.21380996704101574,
+     "static_lift_over_uniform": 0.03526999733664771
+    }
+   },
+   "original_gate1": {
+    "static_hot20_hit_rate": 0.2213066948784722,
+    "lru20_hit_rate": 0.3490164015028212,
+    "static_skew_pass": false,
+    "dynamic_locality_pass": false,
+    "dedup_pass": true,
+    "gate1_pass": false
+   }
+  }
+ },
+ "timing": {
+  "total_wall_s": 60.33276919997297
+ },
+ "memory": {
+  "peak_rss_bytes": 451203072
+ }
+}

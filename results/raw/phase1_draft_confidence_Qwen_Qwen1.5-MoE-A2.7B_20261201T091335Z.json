@@ -1,0 +1,149 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "phase1_draft_confidence",
+ "created_utc": "2026-12-01T09:13:22+00:00",
+ "git": {
+  "commit": "c743ec5230fe9dab08c962a9af275130e65571fc",
+  "branch": "main",
+  "dirty": true,
+  "source_sha256": {
+   "profiling/draft_confidence.py": "ee7a7e334d4852ba641f17cb28871acfceeead921a6aba7c6dcb73aa34191015",
+   "profiling/moe_trace.py": "4711e8aadf3c98cff07f2ba184a1df43b64f69599db513a2cef5cd1e0d42f072",
+   "profiling/moe_analysis.py": "e3072bff26017e9431068ab2b3d9aef9dd19f99089f55e5bc59783c67008e78a"
+  }
+ },
+ "hardware": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "cpu_count_logical": 16,
+  "system_model": "ASUS Zenbook Duo UX8406CA_UX8406CA",
+  "system_vendor": "ASUSTeK COMPUTER INC.",
+  "ram_bytes": 33685729280,
+  "os": "Microsoft Windows 11 Home",
+  "os_build": "26300",
+  "bios": "UX8406CA.313",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "cpu_cores": 16,
+  "cpu_threads": 16,
+  "ram_part": "MT62F2G32D4DS-023",
+  "ram_rated_mts": 8533,
+  "ram_configured_mts": 7467,
+  "gpus": [
+   {
+    "name": "Intel(R) Arc(TM) 140T GPU (16GB)",
+    "driver": "32.0.101.8132"
+   }
+  ],
+  "npus": [
+   {
+    "name": "Intel(R) AI Boost",
+    "driver": "32.0.100.4023",
+    "pci": "VEN_8086&DEV_7D1D&SUBSYS_20BF1043&REV_05"
+   }
+  ],
+  "disks": [
+   {
+    "model": "NVMe WD PC SN740 SDDPNQE-2T00-1202",
+    "bus": "NVMe",
+    "media": "SSD",
+    "size_bytes": 2048408248320,
+    "firmware": "73117000"
+   }
+  ],
+  "level_zero_loader": "1.24.1"
+ },
+ "software": {
+  "python": "3.13.7",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 16,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "draft_confidence.py ~\\AppData\\Local\\Temp/splice_runs/traces/Qwen_Qwen1.5-MoE-A2.7B_20261130T163327Z.npz --draft Qwen/Qwen2.5-0.5B --expect-alpha 0.75408",
+ "status": "ok",
+ "model": "Qwen/Qwen1.5-MoE-A2.7B",
+ "draft_model": "Qwen/Qwen2.5-0.5B",
+ "draft_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+ "trace_file": "Qwen_Qwen1.5-MoE-A2.7B_20261130T163327Z.npz",
+ "draft_file": "Qwen_Qwen1.5-MoE-A2.7B_20261130T163327Z_draft.npz",
+ "eval_positions": 24528,
+ "alpha_top1_agreement": 0.7540769732550554,
+ "alpha_reproduced": true,
+ "vocab_mismatch_tokens": 0,
+ "draft_wall_s": 163.1603186998982,
+ "confidence_mean": 0.6524535417556763,
+ "accept_rate_by_confidence": [
+  {
+   "p_lo": 0,
+   "p_hi": 0.2,
+   "share": 0.11668297455968689,
+   "accept_rate": 0.31341719077568136,
+   "mean_p": 0.12199076265096664
+  },
+  {
+   "p_lo": 0.2,
+   "p_hi": 0.4,
+   "share": 0.16303816046966732,
+   "accept_rate": 0.5031257814453614,
+   "mean_p": 0.29845157265663147
+  },
+  {
+   "p_lo": 0.4,
+   "p_hi": 0.5,
+   "share": 0.0757501630789302,
+   "accept_rate": 0.6393972012917115,
+   "mean_p": 0.45019951462745667
+  },
+  {
+   "p_lo": 0.5,
+   "p_hi": 0.6,
+   "share": 0.0712654924983692,
+   "accept_rate": 0.6956521739130435,
+   "mean_p": 0.5491658449172974
+  },
+  {
+   "p_lo": 0.6,
+   "p_hi": 0.7,
+   "share": 0.06278538812785388,
+   "accept_rate": 0.7915584415584416,
+   "mean_p": 0.6497016549110413
+  },
+  {
+   "p_lo": 0.7,
+   "p_hi": 0.8,
+   "share": 0.0633969341161122,
+   "accept_rate": 0.8617363344051447,
+   "mean_p": 0.7497310638427734
+  },
+  {
+   "p_lo": 0.8,
+   "p_hi": 0.9,
+   "share": 0.07721787345075017,
+   "accept_rate": 0.914466737064414,
+   "mean_p": 0.8538321256637573
+  },
+  {
+   "p_lo": 0.9,
+   "p_hi": 0.95,
+   "share": 0.061276908023483366,
+   "accept_rate": 0.9514304723885563,
+   "mean_p": 0.9272969961166382
+  },
+  {
+   "p_lo": 0.95,
+   "p_hi": 1.0,
+   "share": 0.30858610567514677,
+   "accept_rate": 0.9858633901440085,
+   "mean_p": 0.9891747832298279
+  }
+ ],
+ "memory": {
+  "peak_rss_bytes": 11668742144
+ }
+}

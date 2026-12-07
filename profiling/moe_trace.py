@@ -445,11 +445,14 @@ def draft_top1(draft: str, seqs_ids: np.ndarray, target_tokenizer, batch: int = 
     model = AutoModelForCausalLM.from_pretrained(d_dir, torch_dtype=torch.float32, attn_implementation="sdpa")
     model.eval()
     out = np.full(seqs_ids.size, -1, np.int32)
+    prob = np.full(seqs_ids.size, np.nan, np.float32)   # draft's own top-1 probability (its confidence)
     T = seqs_ids.shape[1]
     t0 = time.perf_counter()
     for s in range(0, seqs_ids.shape[0], batch):
         ids = torch.from_numpy(seqs_ids[s:s + batch])
         lg = model(input_ids=ids, use_cache=False).logits
-        out[s * T:(s + ids.shape[0]) * T] = lg.argmax(-1).reshape(-1).numpy()
-    return {"top1": out, "revision": rev, "vocab_mismatch_tokens": mism, "vocab_checked": len(common),
-            "wall_s": time.perf_counter() - t0}
+        sl = slice(s * T, (s + ids.shape[0]) * T)
+        out[sl] = lg.argmax(-1).reshape(-1).numpy()
+        prob[sl] = torch.softmax(lg.float(), -1).amax(-1).reshape(-1).numpy()
+    return {"top1": out, "top1_prob": prob, "revision": rev, "vocab_mismatch_tokens": mism,
+            "vocab_checked": len(common), "wall_s": time.perf_counter() - t0}
