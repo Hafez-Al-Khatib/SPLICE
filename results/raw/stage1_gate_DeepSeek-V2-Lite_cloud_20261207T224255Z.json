@@ -1,0 +1,100 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "stage1_gate",
+ "created_utc": "2026-12-07T22:42:53+00:00",
+ "git": {
+  "commit": "7cc5c768bfd2adcf19572d2ede9033dfc6a534e6",
+  "branch": "devin/stage1-5model-plots",
+  "dirty": false,
+  "source_sha256": {
+   "profiling/stage1_analysis.py": "5ee04882299d92b88cd7ee590a539683284285c59671a06905bd2337d37bdf16",
+   "profiling/spec_sim.py": "7cf520925500078cc339dc6f4a8f0be65dad84314fd181bc499af1a69585cc08",
+   "profiling/moe_analysis.py": "e3072bff26017e9431068ab2b3d9aef9dd19f99089f55e5bc59783c67008e78a"
+  }
+ },
+ "hardware": {
+  "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "cpu_count_logical": 8,
+  "kernel": "6.8.0-1060-aws",
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "ram_bytes": 33655369728,
+  "disks": [],
+  "gpus_lspci": null
+ },
+ "software": {
+  "python": "3.13.18",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 8,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "stage1_analysis.py gate ~/splice-step0/t1-scratch/run/traces/deepseek-ai_DeepSeek-V2-Lite_20261202T180620Z.npz --tag DeepSeek-V2-Lite_cloud",
+ "status": "ok",
+ "analysis": "gate",
+ "definition": {
+  "C_over_k": "cache slots per layer divided by experts per token",
+  "lift_over_uniform": "1 - miss_rate / (1 - C/E): share of misses avoided beyond what capacity alone gives under uniform routing (0 = no locality, 1 = no misses)"
+ },
+ "models": {
+  "deepseek-ai/DeepSeek-V2-Lite": {
+   "E": 64,
+   "k": 6,
+   "k_over_E": 0.09375,
+   "by_C_over_k": {
+    "C1k": {
+     "C": 6,
+     "C_over_E": 0.09375,
+     "lru_hit": 0.2959146092080662,
+     "static_heldout_hit": 0.13464564135950854,
+     "lru_lift_over_uniform": 0.22307818947096958,
+     "static_lift_over_uniform": 0.04512622494842322
+    },
+    "C2k": {
+     "C": 12,
+     "C_over_E": 0.1875,
+     "lru_hit": 0.4401672884949252,
+     "static_heldout_hit": 0.24821876460670406,
+     "lru_lift_over_uniform": 0.31097512430144647,
+     "static_lift_over_uniform": 0.0747307872082511
+    },
+    "C3k": {
+     "C": 18,
+     "C_over_E": 0.28125,
+     "lru_hit": 0.5527732392661592,
+     "static_heldout_hit": 0.36255795731503737,
+     "lru_lift_over_uniform": 0.3777714633268302,
+     "static_lift_over_uniform": 0.11312411452526938
+    },
+    "C4k": {
+     "C": 24,
+     "C_over_E": 0.375,
+     "lru_hit": 0.6391520703959669,
+     "static_heldout_hit": 0.4677799583500267,
+     "lru_lift_over_uniform": 0.42264331263354704,
+     "static_lift_over_uniform": 0.1484479333600428
+    }
+   },
+   "original_gate1": {
+    "static_hot20_hit_rate": 0.2705417209201389,
+    "lru20_hit_rate": 0.46144117045606303,
+    "static_skew_pass": false,
+    "dynamic_locality_pass": true,
+    "dedup_pass": true,
+    "gate1_pass": true
+   }
+  }
+ },
+ "timing": {
+  "total_wall_s": 9.564798194973264
+ },
+ "memory": {
+  "peak_rss_bytes": 302583808
+ }
+}

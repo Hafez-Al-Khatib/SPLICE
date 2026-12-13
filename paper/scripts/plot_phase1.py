@@ -4,6 +4,7 @@
   docs/figures/phase1_<tag>_caches.{png,svg}     Tier-1 hit rate vs. capacity: static (held-out) / LRU / LFU / OPT
   docs/figures/phase1_<tag>_dedup.{png,svg}      unique experts per layer vs. K: observed vs. chance baselines
   docs/figures/phase1_<tag>_lookahead.{png,svg}  recall of the experts of layer l+d predicted at layer l
+  docs/figures/phase1_stage1_{lift,frontier}.{png,svg}  cross-model Stage-1 results with --stage1
 
 Same styling rules as plot_phase2.py (validated categorical slots in fixed order, one axis per panel,
 legend always present, markers as secondary encoding; numbers also in docs/EXPERIMENTS_LOG.md).
@@ -48,16 +49,62 @@ def line(ax, x, y, i, label):
             markeredgecolor=SURFACE, markeredgewidth=1.5, label=label, zorder=3, solid_capstyle="round")
 
 
-def save(fig, name):
+def save(fig, name, rect=None):
     out = ROOT / "docs" / "figures"
     out.mkdir(parents=True, exist_ok=True)
-    fig.tight_layout()
+    fig.tight_layout(rect=rect)
     for ext in ("png", "svg"):
         fig.savefig(out / f"{name}.{ext}", facecolor=SURFACE)
     plt.close(fig)
 
 
+def plot_stage1() -> int:
+    gate = {}
+    staging = {}
+    for _, _, result in candidates(str(ROOT / "results/raw/stage1_gate_*.json")):
+        gate.update(result["models"])
+    for _, _, result in candidates(str(ROOT / "results/raw/stage1_staging_*.json")):
+        staging[result["model"]] = result["capacities"]["k3"]
+    if not gate or gate.keys() != staging.keys():
+        print("Stage-1 figures need matching Gate-1 and staging summaries", file=sys.stderr)
+        return 1
+
+    fig, ax = plt.subplots(figsize=(7.2, 4.5), dpi=150)
+    fig.patch.set_facecolor(SURFACE)
+    caps = [1, 2, 3, 4]
+    for i, (name, data) in enumerate(sorted(gate.items())):
+        rows = data["by_C_over_k"]
+        lifts = [rows[f"C{c}k"].get("lru_lift_over_uniform") for c in caps]
+        line(ax, caps, lifts, i, name.split("/")[-1])
+    ax.set_xticks(caps)
+    style(ax, "Tier-1 slots per routed expert (C/k)", "LRU lift over uniform", "Gate-1 locality across models")
+    ax.legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2)
+    save(fig, "phase1_stage1_lift")
+
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.5), dpi=150)
+    fig.patch.set_facecolor(SURFACE)
+    metrics = ("demand_misses_per_token", "fetches_per_token")
+    widths = sorted({m for r in staging.values() for m in r["prefetch_widths"]})
+    for i, (name, row) in enumerate(sorted(staging.items())):
+        ms = row["prefetch_widths"]
+        for ax, key in zip(axes, metrics):
+            change = [100 * (row[f"mru_prefetch_d1_m{m}"][key] / row["lru"][key] - 1) for m in ms]
+            line(ax, ms, change, i, name.split("/")[-1])
+    for ax, title in zip(axes, ("Demand misses", "Total fetches")):
+        ax.axhline(0, color=AXIS, linewidth=1)
+        ax.set_xticks(widths)
+        style(ax, "Prefetch width (m)", "Change vs. LRU (%)", f"{title}: C=3k, MRU, d=1")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, frameon=False, fontsize=9, labelcolor=INK, loc="lower center", ncol=3)
+    save(fig, "phase1_stage1_frontier", rect=(0, 0.13, 1, 1))
+    print(f"Stage-1 figures for {len(gate)} models -> docs/figures/phase1_stage1_*.{{png,svg}}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans", "sans-serif"]
+    if argv == ["--stage1"]:
+        return plot_stage1()
     tag = None
     if "--tag" in argv:
         i = argv.index("--tag")
@@ -75,7 +122,6 @@ def main(argv: list[str]) -> int:
     res = d["results"]
     name = d["model"]["name"]
     tag = tag or name.split(":")[0].replace("/", "_")
-    plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans", "sans-serif"]
     E = d["model"].get("shape", {}).get("num_experts") or res.get("skew", {}).get("all_eval", {}).get("per_layer", [{}])
     caps = [10, 20, 30]
 

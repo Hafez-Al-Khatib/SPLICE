@@ -30,6 +30,7 @@ MODELS = {  # name: (hidden, expert_inter, k, moe_layers, experts)
     "DeepSeek-V2-Lite": (2048, 1408, 6, 26, 64),
     "Qwen3-30B-A3B": (2048, 768, 8, 48, 128),
     "Gemma-4-26B-A4B": (2816, 704, 8, 30, 128),
+    "Granite-3.1-1B-A400M": (1024, 512, 8, 24, 32),
 }
 HIT = (0.0, 0.3, 0.5, 0.7, 0.9)
 
@@ -37,6 +38,25 @@ HIT = (0.0, 0.3, 0.5, 0.7, 0.9)
 def iq2_bytes(h, i):
     raw = 3 * h * i * 2.0625 / 8
     return int(math.ceil(raw / 4096) * 4096)
+
+
+def select_profiles(pattern):
+    profiles = {}
+    for _, path, profile in candidates(pattern, exclude=("dry", "rawtext")):
+        if profile.get("status", "").startswith("dry") or "results" not in profile:
+            continue
+        results = profile["results"]
+        expert_bytes = results.get("expert_bytes_4k_aligned", {}).get("int2_iq2xxs")
+        if not expert_bytes:
+            continue
+        args = profile.get("args", {})
+        smoke = (args.get("max_batches") is not None
+                 or args.get("calib_tokens", 16384) < 16384
+                 or args.get("eval_tokens", 8192) < 8192)
+        name = profile["model"]["name"]
+        if name not in profiles or smoke <= profiles[name][0]:
+            profiles[name] = (smoke, path, results, expert_bytes)
+    return profiles
 
 
 def main() -> int:
@@ -89,16 +109,7 @@ def main() -> int:
     # Measured-trace version: Phase-1 spec_batch (rounds/token, misses/round per capacity and K) x Phase-2 fit
     traced = {}
     md2 = []
-    for _, fp, p in candidates(str(ROOT / "results/raw/phase1_moe_locality_*.json")):
-        f = str(fp)
-        if ("dry" in Path(f).name or "rawtext" in Path(f).name or p.get("status", "").startswith("dry")
-                or "results" not in p):
-            continue  # skip synthetic runs and the calibration-sensitivity variant
-        res = p["results"]
-        b = res.get("expert_bytes_4k_aligned", {}).get("int2_iq2xxs")
-        if not b:
-            continue
-        name = p["model"]["name"]
+    for name, (_, f, res, b) in select_profiles(str(ROOT / "results/raw/phase1_moe_locality_*.json")).items():
         rows = []
         for key, v in sorted(res["spec_batch"].items(), key=lambda kv: (kv[1]["capacity_fraction"], kv[1]["K"])):
             m, r = v["misses_per_round"], v["io_rounds_per_token"]

@@ -249,3 +249,29 @@ Stage-1 Gate-1 LRU hit rates at C/k = 1, 2, 3, 4 were 43.2%, 59.5%, 70.4%, 77.9%
 **Measured rejected routing stopped on time, not memory.** After 13m 47s, the process had read 115.2 GB from storage (Linux process I/O accounting), was near the end of its second checkpoint sweep, and had not completed the first sequence and its validation prefixes. Peak RSS at termination was 7,145,264 KiB (6.81 GiB); no swap was used. The stock path reloads weights for up to 48 packed sequence forwards plus 64 independent validation forwards. Even the faster second sweep was taking several minutes, projecting roughly 8–10 hours at that pace rather than the original smoke-based estimate. No validated rejected-routing NPZ, agreement, layer overlap, or measured speculation row was produced. No batching or algorithm changes were made.
 
 The profile and draft-confidence summaries record clean commit `7cc5c76`, Gate-1 and staging record `b86b1bf`, and bounds-only speculation records `4eba01b`. All new summaries are under `results/raw/`; both the full target trace (`Qwen_Qwen3-30B-A3B_20261207T231322Z.npz`) and draft NPZ remain in scratch. All 16 target shards and the single draft shard were removed after the runs.
+
+## Priority 3 — Stage-1 parity across five models
+
+Used the new Qwen3 full-trace Gate-1 and staging summaries from Experiment B and the preserved full DeepSeek-V2-Lite trace (`deepseek-ai_DeepSeek-V2-Lite_20261202T180620Z.npz`). DeepSeek Gate-1 and staging ran offline from clean commit `7cc5c76` with `--tag DeepSeek-V2-Lite_cloud`; no model weights were needed. Retained the existing Gemma-4 chat-calibrated, Granite and Qwen1.5 Stage-1 summaries.
+
+**Gate-1 LRU lift over uniform:** fraction of the misses under uniform routing that LRU avoids at the same capacity. At Granite C=4k the layer fits, so uniform misses are zero and lift is undefined.
+
+| Model | C=1k | C=2k | C=3k | C=4k |
+|---|---:|---:|---:|---:|
+| DeepSeek-V2-Lite | 22.3% | 31.1% | 37.8% | 42.3% |
+| Gemma-4-26B-A4B | 37.6% | 57.7% | 69.8% | 77.0% |
+| Granite-3.1-1B-A400M | 29.6% | 51.1% | 69.2% | Fits |
+| Qwen1.5-MoE-A2.7B | 11.7% | 14.5% | 18.6% | 21.4% |
+| Qwen3-30B-A3B | 39.4% | 53.7% | 63.6% | 70.5% |
+
+**One-layer MRU prefetch-width frontier at C=3k:** demand misses / total fetches per token, summed across MoE layers. Qwen1.5 has k=4, so m=2 and m=k/2 are the same configuration. The staging summaries also retain the 20% capacity, two-layer lookahead, low-priority insertion, and staging-ring comparisons.
+
+| Model | LRU | m=1 | m=2 | m=k/2 | m=k |
+|---|---:|---:|---:|---:|---:|
+| DeepSeek-V2-Lite | 69.8/69.8 | 62.0/70.6 | 53.3/71.5 | 43.9/72.8 | 19.3/85.4 |
+| Gemma-4-26B-A4B | 58.9/58.9 | 54.9/61.4 | 51.5/64.6 | 45.5/73.2 | 36.5/100.7 |
+| Granite-3.1-1B-A400M | 14.8/14.8 | 14.0/15.1 | 13.1/15.3 | 10.7/15.9 | 4.5/19.7 |
+| Qwen1.5-MoE-A2.7B | 62.5/62.5 | 50.3/64.0 | 38.3/66.4 | 38.3/66.4 | 19.7/78.1 |
+| Qwen3-30B-A3B | 113.6/113.6 | 104.9/114.6 | 95.0/115.6 | 73.0/118.2 | 28.8/138.4 |
+
+`python -I paper/scripts/plot_phase1.py --stage1` generates `docs/figures/phase1_stage1_lift.{png,svg}` and `docs/figures/phase1_stage1_frontier.{png,svg}`. The offline check verified five labels in each Stage-1 SVG and regenerated the six existing Gemma-4 plot outputs in scratch. The I/O model generated five distinct model sections in Markdown and JSON, using the latest eligible Qwen3 profile once. Both traces remain in scratch; no model weights or NPZs were committed.
