@@ -30,6 +30,7 @@ MODELS = {  # name: (hidden, expert_inter, k, moe_layers, experts)
     "DeepSeek-V2-Lite": (2048, 1408, 6, 26, 64),
     "Qwen3-30B-A3B": (2048, 768, 8, 48, 128),
     "Gemma-4-26B-A4B": (2816, 704, 8, 30, 128),
+    "Granite-3.1-1B-A400M": (1024, 512, 8, 24, 32),
 }
 HIT = (0.0, 0.3, 0.5, 0.7, 0.9)
 
@@ -89,6 +90,7 @@ def main() -> int:
     # Measured-trace version: Phase-1 spec_batch (rounds/token, misses/round per capacity and K) x Phase-2 fit
     traced = {}
     md2 = []
+    profiles = {}
     for _, fp, p in candidates(str(ROOT / "results/raw/phase1_moe_locality_*.json")):
         f = str(fp)
         if ("dry" in Path(f).name or "rawtext" in Path(f).name or p.get("status", "").startswith("dry")
@@ -98,7 +100,8 @@ def main() -> int:
         b = res.get("expert_bytes_4k_aligned", {}).get("int2_iq2xxs")
         if not b:
             continue
-        name = p["model"]["name"]
+        profiles[p["model"]["name"]] = (f, res, b)
+    for name, (f, res, b) in profiles.items():
         rows = []
         for key, v in sorted(res["spec_batch"].items(), key=lambda kv: (kv[1]["capacity_fraction"], kv[1]["K"])):
             m, r = v["misses_per_round"], v["io_rounds_per_token"]
