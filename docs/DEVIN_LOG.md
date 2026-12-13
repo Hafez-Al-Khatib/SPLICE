@@ -179,3 +179,17 @@ Timed command inside the launcher:
 ```
 
 Artifact: `results/raw/phase1_moe_locality_Qwen_Qwen3-30B-A3B_cloud_20261204T033746Z.json`. The trace `Qwen_Qwen3-30B-A3B_20261204T033508Z.npz`, datasets and weights are not committed.
+
+## 2026-12-13 — Priority 4: cold-quant accuracy pilot stopped at time gate
+
+- **Source:** `devin/cold-quant-accuracy` off `origin/main` at `3da9ef9`; pilot ran from clean `af1631b`. Qwen/Qwen1.5-MoE-A2.7B revision `1a758c50ecb6350748b9ce0a99d2352fd9fc11c9`; DeepSeek skipped.
+- **Method:** Native BF16 checkpoint baseline versus static INT4-hot and INT3- or INT2-cold, with 12 or 18 hot experts out of 60 per MoE layer. Rank by routing count in the 16,384-token WikiText-2 training calibration segment of the existing FP32 trace, breaking ties by expert ID. Neither test split contributes to the masks. Fake-quantize only routed expert linear weights, with the A5 preview's asymmetric uniform min-max groups of 64, and store the dequantized weights in BF16. This is a quality experiment, not a packed IQ2/IQ3 kernel or speed test.
+- **Scoring:** Zero-shot GSM8K numeric exact match on the final marked answer; HumanEval pass@1 from a single greedy continuation, tested in a pinned Python Docker image without network or mounts, with a non-root user, read-only root filesystem and resource/time limits. Both use up to 256 generated tokens. All 1,319 GSM8K references parsed; the sandbox accepted a passing function and rejected failing and nonterminating functions.
+- **Time gate:** The BF16 pilot scored the first and last item in each test split. GSM8K: 409 generated tokens in 102.1 s (4.01 tok/s), 0/2 exact matches. HumanEval: 431 generated tokens in 80.7 s including sandbox execution (5.34 tok/s effective), 0/2 passing. The pilot took 3m09s overall and peaked at 27,979,800 KiB RSS (26.68 GiB), no swap. These four scores are pilot diagnostics, not benchmark estimates. All timings and memory figures are cloud-VM measurements.
+- **Decision:** The baseline alone extrapolates to 20.55 h; applying its measured per-benchmark time to all five setups projects 102.73 h for all 1,319 GSM8K and 164 HumanEval problems per setup. Quantized configurations were not timed. The proportional estimate at 6 h is 77 GSM8K and 9 HumanEval problems per setup; recommend **65 GSM8K and 8 HumanEval** (about 5.06 h at the baseline rate) to leave headroom for quantization setup and decode-length variance, only with approval. No subset or full accuracy run was started; the INT3 vs INT2 accuracy decision remains open.
+- **Checks and cleanup:** Unit suite: 45 tests, `OK`. All eight checkpoint shards removed, with 107 GiB free afterward. Summary: `results/raw/phase1_cold_quant_accuracy_cloud_20261213T171108Z.json` (`status: projected_over_budget`, `accuracy: null`, `git.dirty: false`; recorded source hashes verified).
+
+```bash
+python -I profiling/eval_cold_quant.py --calibration-trace "$CALIBRATION_TRACE" \
+  --threads 8 --pilot-problems 2 --max-hours 6 --tag cloud
+```
