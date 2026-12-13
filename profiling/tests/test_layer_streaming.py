@@ -47,6 +47,16 @@ TINY = {
 
 @unittest.skipIf(torch is None, "torch/transformers not installed")
 class LayerStreamingTests(unittest.TestCase):
+    def test_rejected_routing_filenames_separate_draft_models(self):
+        from rejected_routing import routing_filename
+        trace = Path("target_trace.npz")
+        draft_a = routing_filename(trace, "Qwen/Qwen3-0.6B")
+        draft_b = routing_filename(trace, "Qwen/Qwen2.5-0.5B")
+        self.assertRegex(draft_a, r"^target_trace_rejected_Qwen_Qwen3-0\.6B_[a-f0-9]{16}\.npz$")
+        self.assertNotEqual(draft_a, draft_b)
+        self.assertNotEqual(draft_a, routing_filename(trace, "Qwen_Qwen3-0.6B"))
+        self.assertEqual(routing_filename(trace, None), "target_trace_rejected.npz")
+
     def test_bf16_granite_logits_scale_before_fp32_nll(self):
         import moe_trace
         cfg = AutoConfig.for_model("granitemoe", **{**COMMON, **TINY["granitemoe"]})
@@ -60,6 +70,23 @@ class LayerStreamingTests(unittest.TestCase):
             logits = ref.lm_head(hidden) / ref.config.logits_scaling
             expected = -logits.float().log_softmax(-1)[0, :-1].gather(1, ids[:, 1:].T).squeeze(1)
             np.testing.assert_array_equal(tracer.buf.nll[:-1], expected.numpy())
+            tracer.close()
+
+    def test_packed_rejections_match_independent_prefixes(self):
+        import moe_trace
+        from rejected_routing import collect_routes
+        cfg = AutoConfig.for_model("qwen2_moe", **{**COMMON, **TINY["qwen2_moe"]})
+        torch.manual_seed(0)
+        ref = AutoModelForCausalLM.from_config(cfg, attn_implementation="sdpa")
+        seqs = np.arange(24).reshape(2, 12)
+        draft = seqs.copy()
+        draft[:, [0, 4, 8, 11]] += 32
+        with tempfile.TemporaryDirectory() as tmp:
+            ref.save_pretrained(tmp, safe_serialization=True)
+            tracer = moe_trace.LayerStreamingTracer(Path(tmp), lookahead=0)
+            positions, _, same = collect_routes(tracer, seqs, draft, seqs, validation_count=6)
+            np.testing.assert_array_equal(positions, [1, 5, 9, 13, 17, 21])
+            self.assertTrue(same.all())
             tracer.close()
 
     def test_bf16_qwen3_routes_in_fp32_and_releases_layers(self):

@@ -63,7 +63,8 @@ def simulate_speculative(A: np.ndarray, offsets: np.ndarray, agree: np.ndarray, 
                          policy: str = "fixed", K: int = 4, Kmax: int = 5, conf: np.ndarray | None = None,
                          theta: float = 0.5, cost_table: dict | None = None, alpha0: float = 0.5,
                          ema: float = 0.05, window_overhead_s: float = 0.0, alt: np.ndarray | None = None,
-                         min_extra: int = 1, explore_every: int = 16) -> dict:
+                         min_extra: int = 1, explore_every: int = 16,
+                         first_rejected: np.ndarray | None = None) -> dict:
     """A: [L, N, E] bool multi-hot routing of the evaluation tokens.  agree/conf: [N] per position.
 
     The window starting at token t verifies positions t..t+K-1.  Position i >= 1 holds the draft for
@@ -76,13 +77,18 @@ def simulate_speculative(A: np.ndarray, offsets: np.ndarray, agree: np.ndarray, 
                  window, so wrong drafts look like free prefetches);
       * array -> alt[j] is a substitute position whose routing stands in for a wrong token at j
                  (e.g. a random position of another sequence in the same domain: pessimistic, no locality).
-    Accepted positions always use their own (correct) routing.
+    Accepted positions always use their own (correct) routing. If provided, ``first_rejected``
+    is a bool [L, N, E] array indexed by the rejected token position j (its proposal was emitted
+    at j-1). It overrides routing only for the first rejection in each window; later positions
+    still use the existing ``alt`` model.
 
     truncate: at each layer, the tail from the first position whose cumulative draft confidence is below
     ``theta`` is dropped if it would add at least ``min_extra`` SSD misses at that layer.
     alpha_ema: every ``explore_every``-th window drafts at least K = 2 so the acceptance estimate keeps
     learning even while the controller prefers K = 1."""
     L, N, E = A.shape
+    if first_rejected is not None and (first_rejected.shape != A.shape or first_rejected.dtype != np.bool_):
+        raise ValueError("first_rejected must be a bool array with the same shape as A")
     in_cache = np.zeros((L, E), bool)
     key = np.zeros((L, E))
     tokens = fetch = rounds = windows = 0
@@ -120,20 +126,25 @@ def simulate_speculative(A: np.ndarray, offsets: np.ndarray, agree: np.ndarray, 
                 run += 1
             kept = Kc
             pos = np.arange(t, t + Kc)
-            if alt is not None and run + 1 < Kc:
-                pos[run + 1:] = alt[t + run + 1:t + Kc]
+            rejected = run + 1
+            if alt is not None and rejected < Kc:
+                pos[rejected:] = alt[t + rejected:t + Kc]
+            routes = A[:, pos] if first_rejected is not None and rejected < Kc else None
+            if routes is not None:
+                routes[:, rejected] = first_rejected[:, t + rejected]
             if policy == "truncate" and Kc > 1:
                 q = np.cumprod(conf[t:t + Kc - 1].astype(np.float64))   # q[j-1] = P(drafts 1..j all right)
                 low = np.nonzero(q < theta)[0]
                 cut = int(low[0]) + 1 if low.size else Kc               # first position eligible to drop
                 for l in range(L):
+                    layer = A[l, pos] if routes is None else routes[l]
                     if cut < kept:
-                        full = A[l, pos[:kept]].any(0) & ~in_cache[l]
-                        pref = A[l, pos[:cut]].any(0) & ~in_cache[l]
+                        full = layer[:kept].any(0) & ~in_cache[l]
+                        pref = layer[:cut].any(0) & ~in_cache[l]
                         if full.sum() - pref.sum() >= min_extra:
                             kept = cut
                             truncations += 1
-                    U = A[l, pos[:kept]].any(0)
+                    U = layer[:kept].any(0)
                     m = int((U & ~in_cache[l]).sum())
                     fetch += m
                     rounds += m > 0
@@ -145,7 +156,7 @@ def simulate_speculative(A: np.ndarray, offsets: np.ndarray, agree: np.ndarray, 
                 if C > 0:
                     ma._evict_to_capacity(in_cache, key, C)
             else:
-                U = A[:, pos].any(1)                                       # [L, E]
+                U = (A[:, pos] if routes is None else routes).any(1)        # [L, E]
                 miss = (U & ~in_cache).sum(1)
                 fetch += int(miss.sum())
                 rounds += int((miss > 0).sum())

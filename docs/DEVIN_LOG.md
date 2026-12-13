@@ -200,3 +200,40 @@ MALLOC_MMAP_THRESHOLD_=131072 python -I -m unittest discover -s profiling/tests 
 ```
 
 The fixed suite passed 41 tests. Smoke JSONs and traces are scratch-only. The temporary swapfile was disabled and removed before the fixed runs.
+
+## 2026-12-07 — T3 Experiment A: rejected-token routing for Qwen1.5-MoE
+
+This replaces the earlier branch-only prerequisite stop. The FP32 target profile at clean commit `afd1339` collected 40,960 tokens with router reconstruction agreement 1.0000. Qwen1.5-MoE-A2.7B revision `1a758c50ecb6350748b9ce0a99d2352fd9fc11c9` and Qwen2.5-0.5B revision `060db6499f32faf8b98477b0a26969ef7d8b9987` reproduced **α = 0.75407697** in both the profile and the independent draft-confidence pass (24,528 evaluation positions, excluding sequence ends).
+
+At clean commit `da48cf0`, the packed causal-mask run routed all **6,032** rejected draft tokens after their true prefixes. Brute force agreed on **1,536/1,536 layer-token expert sets** over 64 randomly selected rejections (1.000000; threshold 0.999). Mean overlap with the recorded true next token was **1.746 of 4** experts across the 24 layers, ranging from **1.558** at layer 3 to **2.626** at layer 0 (zero-based). The per-layer means and validation results are in `results/raw/phase1_rejected_routing_Qwen_Qwen1.5-MoE-A2.7B_cloud_20261207T131757Z.json`.
+
+The Stage-1 simulation at the same clean commit uses measured routing only for the first rejected proposal in each window; positions after it retain the pessimistic same-domain substitute. The table shows **modeled SSD bytes per accepted token, relative to K=1**, at 12 cache slots per layer (both 20% and 3k). The bounds are routing scenarios, not statistical intervals. α-EMA overhead is the model input used by the controller, not measured hardware latency.
+
+| Policy | Optimistic | Pessimistic | Measured first rejection |
+|---|---:|---:|---:|
+| Fixed K=1 | 0.0% | 0.0% | 0.0% |
+| Fixed K=2 | −3.2% | +15.1% | +4.8% |
+| Fixed K=3 | −6.0% | +24.8% | +17.8% |
+| Fixed K=4 | −2.5% | +35.8% | +31.4% |
+| Fixed K=5 | +7.4% | +47.8% | +45.3% |
+| Confidence stop θ=0.2 | −5.3% | +15.5% | +9.4% |
+| Confidence stop θ=0.4 | −6.3% | +4.8% | +1.0% |
+| Confidence stop θ=0.6 | −6.2% | −1.0% | −3.0% |
+| Confidence stop θ=0.8 | −5.4% | −3.5% | −4.3% |
+| α-EMA, 0 ms | −2.6% | +4.5% | +1.7% |
+| α-EMA, 5 ms | −3.7% | +8.2% | +3.8% |
+| α-EMA, 10 ms | −4.1% | +11.6% | +6.0% |
+| α-EMA, 20 ms | −4.9% | +18.6% | +11.2% |
+
+Fixed K=4 measured routing was near the pessimistic byte-cost scenario; it reduced modeled I/O rounds by 60.9% but increased modeled I/O time by 7.6%. At θ=0.6 the corresponding changes were −45.7% rounds and −13.9% modeled I/O time. The full table, including rounds and time, is in `results/raw/stage1_rejected_routing_Qwen1.5-MoE_cloud_20261207T132306Z.json`.
+
+Reproduction commands (from the repository root; `TRACE`, `DRAFT`, `REJECTED` and `SHAPE_SUMMARY` are the generated scratch files):
+
+```bash
+python -I profiling/profile_moe_locality.py --model Qwen/Qwen1.5-MoE-A2.7B --draft-model Qwen/Qwen2.5-0.5B --tag cloud
+python -I profiling/draft_confidence.py "$TRACE" --draft Qwen/Qwen2.5-0.5B --expect-alpha 0.75408 --tag cloud
+python -I profiling/rejected_routing.py "$TRACE" --draft "$DRAFT" --tag cloud
+python -I profiling/stage1_analysis.py spec "$TRACE" --draft "$DRAFT" --rejected-routing "$REJECTED" --shape-summary "$SHAPE_SUMMARY" --thetas 0.2 0.4 0.6 0.8 --tag cloud
+```
+
+The new profile and draft-confidence JSONs, NPZs and corpora remain scratch-only. No existing results were changed. The FP32 profile peaked at 8,977,428 KiB and rejected routing at 12,648,340 KiB (GNU `time -v`, cloud VM telemetry, no swap). Downloaded Qwen weights were removed after Experiment A. Experiment B and Priority 3 were not started.
