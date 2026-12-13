@@ -237,3 +237,15 @@ python -I profiling/stage1_analysis.py spec "$TRACE" --draft "$DRAFT" --rejected
 ```
 
 The new profile and draft-confidence JSONs, NPZs and corpora remain scratch-only. No existing results were changed. The FP32 profile peaked at 8,977,428 KiB and rejected routing at 12,648,340 KiB (GNU `time -v`, cloud VM telemetry, no swap). Downloaded Qwen weights were removed after Experiment A. Experiment B and Priority 3 were not started.
+
+## Experiment B — Qwen3-30B-A3B with Qwen3-0.6B
+
+The unchanged FP32 profile completed all five batches: 40,960 tokens, router reconstruction agreement 1.0000, and original Gate 1 passed (dynamic locality and deduplication passed; static skew did not). Target revision `ad44e777bcd18fa416d9da3bd8f70d33ebb85d39`; draft revision `c1899de289a04d12100db370d81485cdf75e47ca`. The profile and independent draft-confidence pass matched at alpha **0.7029517286** across 24,528 valid next-token positions, with 7,286 disagreements and no mismatches in the checked vocabulary.
+
+The full profile peaked at 8,134,536 KiB RSS (7.76 GiB); draft confidence peaked at 8,117,708 KiB (7.74 GiB). Target collection took 1,433 s, excluding a session suspension during subsequent analysis. These are cloud VM measurements, not SPLICE laptop measurements. No swap was used.
+
+Stage-1 Gate-1 LRU hit rates at C/k = 1, 2, 3, 4 were 43.2%, 59.5%, 70.4%, 77.9%; the corresponding lifts over uniform were 39.4%, 53.7%, 63.6%, 70.5%. At C=3k, one-layer MRU prefetch at m=1, 2, 4, 8 produced 104.9/114.6, 95.0/115.6, 73.0/118.2, 28.8/138.4 demand misses/total fetches per token, versus 113.6/113.6 for plain LRU. The Stage-1 spec summary reports both routing scenarios; at C=3k, fixed K=4 changed modeled bytes per accepted token by -7.4% optimistic or +69.0% pessimistic versus K=1. Confidence stop at theta=0.8 changed them by -5.8% or -0.6%, respectively.
+
+**Measured rejected routing stopped on time, not memory.** After 13m 47s, the process had read 115.2 GB from storage (Linux process I/O accounting), was near the end of its second checkpoint sweep, and had not completed the first sequence and its validation prefixes. Peak RSS at termination was 7,145,264 KiB (6.81 GiB); no swap was used. The stock path reloads weights for up to 48 packed sequence forwards plus 64 independent validation forwards. Even the faster second sweep was taking several minutes, projecting roughly 8–10 hours at that pace rather than the original smoke-based estimate. No validated rejected-routing NPZ, agreement, layer overlap, or measured speculation row was produced. No batching or algorithm changes were made.
+
+The profile and draft-confidence summaries record clean commit `7cc5c76`, Gate-1 and staging record `b86b1bf`, and bounds-only speculation records `4eba01b`. All new summaries are under `results/raw/`; both the full target trace (`Qwen_Qwen3-30B-A3B_20261207T231322Z.npz`) and draft NPZ remain in scratch. All 16 target shards and the single draft shard were removed after the runs.

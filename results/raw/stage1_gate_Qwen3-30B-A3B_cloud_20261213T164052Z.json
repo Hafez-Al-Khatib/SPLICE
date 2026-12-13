@@ -1,0 +1,100 @@
+{
+ "schema": "splice-telemetry/1",
+ "kind": "stage1_gate",
+ "created_utc": "2026-12-13T16:40:49+00:00",
+ "git": {
+  "commit": "b86b1bf7ccd7cd8e580ca64d2374c5905618a1e0",
+  "branch": "HEAD",
+  "dirty": false,
+  "source_sha256": {
+   "profiling/stage1_analysis.py": "5ee04882299d92b88cd7ee590a539683284285c59671a06905bd2337d37bdf16",
+   "profiling/spec_sim.py": "7cf520925500078cc339dc6f4a8f0be65dad84314fd181bc499af1a69585cc08",
+   "profiling/moe_analysis.py": "e3072bff26017e9431068ab2b3d9aef9dd19f99089f55e5bc59783c67008e78a"
+  }
+ },
+ "hardware": {
+  "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "cpu_count_logical": 8,
+  "kernel": "6.8.0-1060-aws",
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "ram_bytes": 33655369728,
+  "disks": [],
+  "gpus_lspci": null
+ },
+ "software": {
+  "python": "3.13.18",
+  "python_impl": "CPython",
+  "numpy": "2.2.6",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.56.2",
+  "safetensors": "0.6.2",
+  "huggingface_hub": "0.35.3",
+  "openvino": null,
+  "torch_threads": 8,
+  "torch_mkl": true,
+  "torch_xpu_available": false
+ },
+ "command": "stage1_analysis.py gate ~/splice-step0/qwen3-exp-b/profile/traces/Qwen_Qwen3-30B-A3B_20261207T231322Z.npz --tag Qwen3-30B-A3B_cloud",
+ "status": "ok",
+ "analysis": "gate",
+ "definition": {
+  "C_over_k": "cache slots per layer divided by experts per token",
+  "lift_over_uniform": "1 - miss_rate / (1 - C/E): share of misses avoided beyond what capacity alone gives under uniform routing (0 = no locality, 1 = no misses)"
+ },
+ "models": {
+  "Qwen/Qwen3-30B-A3B": {
+   "E": 128,
+   "k": 8,
+   "k_over_E": 0.0625,
+   "by_C_over_k": {
+    "C1k": {
+     "C": 8,
+     "C_over_E": 0.0625,
+     "lru_hit": 0.4315032958984375,
+     "static_heldout_hit": 0.1322940190633138,
+     "lru_lift_over_uniform": 0.39360351562499996,
+     "static_lift_over_uniform": 0.07444695366753473
+    },
+    "C2k": {
+     "C": 16,
+     "C_over_E": 0.125,
+     "lru_hit": 0.5951467090182834,
+     "static_heldout_hit": 0.2219219207763672,
+     "lru_lift_over_uniform": 0.5373105245923239,
+     "static_lift_over_uniform": 0.1107679094587054
+    },
+    "C3k": {
+     "C": 24,
+     "C_over_E": 0.1875,
+     "lru_hit": 0.7040842903984917,
+     "static_heldout_hit": 0.2995263205634223,
+     "lru_lift_over_uniform": 0.6357960497212206,
+     "static_lift_over_uniform": 0.13787854838575053
+    },
+    "C4k": {
+     "C": 32,
+     "C_over_E": 0.25,
+     "lru_hit": 0.7787380218505859,
+     "static_heldout_hit": 0.3702351252237956,
+     "lru_lift_over_uniform": 0.7049840291341145,
+     "static_lift_over_uniform": 0.1603135002983942
+    }
+   },
+   "original_gate1": {
+    "static_hot20_hit_rate": 0.31786780887179905,
+    "lru20_hit_rate": 0.7247445848253038,
+    "static_skew_pass": false,
+    "dynamic_locality_pass": true,
+    "dedup_pass": true,
+    "gate1_pass": true
+   }
+  }
+ },
+ "timing": {
+  "total_wall_s": 14.202831709000748
+ },
+ "memory": {
+  "peak_rss_bytes": 689135616
+ }
+}
